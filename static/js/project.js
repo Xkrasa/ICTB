@@ -3,12 +3,12 @@
       const r = await _apiFetch('/api/canvas/list');
       const d = await r.json();
       const body = document.getElementById('canvas-list-body');
-      if (d.canvases.length === 0) { body.innerHTML = '<div style="color:#555;font-size:12px;text-align:center;padding:20px">暂无已保存画布</div>'; }
+      if (d.canvases.length === 0) { body.innerHTML = '<div style="color:var(--text-4);font-size:12px;text-align:center;padding:24px">暂无已保存画布</div>'; }
       else {
         body.innerHTML = d.canvases.map(c => {
           const dt = new Date(c.saved_at * 1000).toLocaleString('zh-CN');
           return `<div class="canvas-item" onclick="loadCanvas('${c.id}')">
-            <span style="width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:#777"><svg style="width:100%;height:100%"><use href="#icon-list"/></svg></span>
+            <span style="width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-4)"><svg style="width:100%;height:100%"><use href="#icon-list"/></svg></span>
             <div class="ci-name">${c.name}</div>
             <div class="ci-meta">${c.node_count} 节点 · ${dt}</div>
             <div class="ci-actions" style="margin-left:auto;display:flex;gap:6px">
@@ -47,13 +47,13 @@
         renderProjectDrawerList(d.canvases);
       } catch (e) {
         document.getElementById('project-drawer-body').innerHTML =
-          `<div style="color:#5a6573;font-size:12px;text-align:center;padding:20px">加载失败</div>`;
+          `<div style="color:var(--text-4);font-size:13px;text-align:center;padding:24px">加载失败</div>`;
       }
     }
     function renderProjectDrawerList(canvases) {
       const body = document.getElementById('project-drawer-body');
       if (!canvases || canvases.length === 0) {
-        body.innerHTML = `<div style="color:#5a6573;font-size:12px;text-align:center;padding:20px">暂无项目<br><span style="font-size:11px">点击上方「新建项目」开始</span></div>`;
+        body.innerHTML = `<div style="color:var(--text-4);font-size:13px;text-align:center;padding:24px">暂无项目<br><span style="font-size:11px">点击上方「新建项目」开始</span></div>`;
         return;
       }
       body.innerHTML = canvases.map(c => {
@@ -91,7 +91,7 @@
       const normalized = window.CanvasOpsEngine
         ? CanvasOpsEngine.normalize({ nodes: d.nodes || [], connections: d.connections || [] })
         : { nodes: d.nodes || [], connections: d.connections || [] };
-      canvasData = { nodes: normalized.nodes, connections: normalized.connections };
+      canvasData = { nodes: normalized.nodes, connections: normalized.connections, name: d.name || '' };
       canvasData.nodes.forEach(migrateNodeData);
       canvasData.nodes.forEach(renderNode);
       renderConnections();
@@ -99,7 +99,12 @@
       undoStack = []; redoStack = []; updateUndoRedoButtons();
       closeModal();
       closeProjectDrawer();
-      autoSave();
+      if (typeof setSaveState === 'function') setSaveState('saved');
+      if (typeof refreshTopbar === 'function') refreshTopbar();
+      if (typeof updateCanvasEmptyState === 'function') updateCanvasEmptyState();
+      if (typeof scheduleMinimap === 'function') scheduleMinimap();
+      setTimeout(() => { if (typeof fitView === 'function' && canvasData.nodes.length) fitView(); }, 50);
+      localStorage.setItem('autosave', JSON.stringify(canvasData));
       refreshProjectDrawer();
     }
 
@@ -114,6 +119,8 @@
         if (activeCanvasId === id) {
           activeCanvasId = null;
           currentCanvasId = null;
+          if (typeof setSaveState === 'function') setSaveState('draft');
+          if (typeof refreshTopbar === 'function') refreshTopbar();
         }
       } catch (e) {
         alert('删除失败：' + e.message);

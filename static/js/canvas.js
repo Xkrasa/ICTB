@@ -164,9 +164,12 @@
       Object.values(nodeElements).forEach(el => el.remove());
       Object.keys(nodeElements).forEach(k => delete nodeElements[k]);
       selectedNode = null; currentCanvasId = null; activeCanvasId = null;
+      nodeRuntime = {};
       clearBoxSelection();
       renderConnections(); updateStatusbar();
       localStorage.removeItem('autosave');
+      if (typeof setSaveState === 'function') setSaveState('draft');
+      if (typeof refreshTopbar === 'function') refreshTopbar();
     }
 
     function getChainNodeIds(nodeId) {
@@ -303,7 +306,11 @@
       const status = rt.status || 'idle';
       const label = STATUS_LABELS[status] || '待机';
       return `${inPorts}${outPorts}
-        <button class="node-delete" onclick="event.stopPropagation();removeNode('${node.id}')" title="删除节点">✕</button>
+        <div class="node-actions" onclick="event.stopPropagation()">
+          <button class="node-act" onclick="runNodeQuick('${node.id}')" title="运行此节点"><svg><use href="#icon-play"/></svg></button>
+          <button class="node-act" onclick="duplicateNode('${node.id}')" title="复制节点"><svg><use href="#icon-copy"/></svg></button>
+          <button class="node-act danger node-delete" onclick="removeNode('${node.id}')" title="删除节点"><svg><use href="#icon-trash"/></svg></button>
+        </div>
         <div class="node-title-float" data-role="drag">
           <span class="node-icon">${iconSvg}</span>
           <span class="node-title">${cfg.title}</span>
@@ -971,7 +978,7 @@
         if (e.button !== 0) return;
         // 排除端口、删除按钮、预览工具按钮
         if (e.target.classList.contains('port') || e.target.closest('.port')) return;
-        if (e.target.closest('.node-delete') || e.target.closest('.pv-tool')) return;
+        if (e.target.closest('.node-actions') || e.target.closest('.node-delete') || e.target.closest('.pv-tool')) return;
         e.stopPropagation();
         if (e.shiftKey) { toggleNodeBoxSelection(node.id); return; }
         selectedNode = node.id;
@@ -1030,7 +1037,7 @@
       });
       // 单击（不拖拽时）：打开参数面板；视频预览播放/暂停
       el.addEventListener('click', (e) => {
-        if (e.target.closest('.port') || e.target.closest('.node-delete')) return;
+        if (e.target.closest('.port') || e.target.closest('.node-actions') || e.target.closest('.node-delete')) return;
         if (e.target.closest('.pv-tool')) return;   // 预览工具栏点击不弹参数面板
         if (e.target.closest('.video-preview-wrap')) {
           const wrap = e.target.closest('.video-preview-wrap');
@@ -1045,7 +1052,7 @@
       });
       // 双击：打开参数面板并聚焦第一个字段（mask_edit 特殊 → 遮罩编辑器）
       el.addEventListener('dblclick', (e) => {
-        if (e.target.closest('.port') || e.target.closest('.node-delete') || e.target.closest('.pv-tool')) return;
+        if (e.target.closest('.port') || e.target.closest('.node-actions') || e.target.closest('.node-delete') || e.target.closest('.pv-tool')) return;
         if (node.type === 'mask_edit') {
           e.stopPropagation();
           openMaskEditor(node.id);
@@ -1070,16 +1077,48 @@
       return paramsPanelEl;
     }
 
-    // 计算并应用参数面板的位置：贴在目标节点卡片下方
+    // 计算并应用参数面板的位置：默认贴节点下方；空间不足自动翻到上方并夹紧在视口内
     function positionParamsPanel() {
       if (!paramsPanelEl || !paramsPanelNodeId) return;
       const el = nodeElements[paramsPanelNodeId];
       if (!el) return;
-      // 面板挂到 body，位置使用节点在视口中的实际坐标
       const rect = el.getBoundingClientRect();
-      const gap = 18;
-      paramsPanelEl.style.left = (rect.left + rect.width / 2 - 260) + 'px';   // 面板宽 520，居中于节点
-      paramsPanelEl.style.top  = (rect.bottom + gap) + 'px';
+      const rootStyle = getComputedStyle(document.documentElement);
+      const sidebarW = parseFloat(rootStyle.getPropertyValue('--sidebar-w')) || 0;
+      const topbarH = parseFloat(rootStyle.getPropertyValue('--topbar-h')) || 52;
+      const statusH = parseFloat(rootStyle.getPropertyValue('--statusbar-h')) || 26;
+      const margin = 12;
+      const gap = 14;
+      const panelW = paramsPanelEl.offsetWidth || 520;
+      const panelH = paramsPanelEl.offsetHeight || 400;
+      const minLeft = sidebarW + margin;
+      const maxLeft = Math.max(minLeft, window.innerWidth - panelW - margin);
+      let left = rect.left + rect.width / 2 - panelW / 2;
+      left = Math.max(minLeft, Math.min(left, maxLeft));
+      const spaceBelow = window.innerHeight - statusH - margin - (rect.bottom + gap);
+      const spaceAbove = rect.top - gap - (topbarH + margin);
+      let top, maxH, above = false;
+      if (panelH <= spaceBelow) {
+        top = rect.bottom + gap;
+        maxH = spaceBelow;
+      } else if (panelH <= spaceAbove) {
+        above = true;
+        top = rect.top - gap - panelH;
+        maxH = spaceAbove;
+      } else if (spaceBelow >= spaceAbove) {
+        top = rect.bottom + gap;
+        maxH = Math.max(180, spaceBelow);
+      } else {
+        above = true;
+        maxH = Math.max(180, spaceAbove);
+        top = rect.top - gap - maxH;
+      }
+      maxH = Math.max(180, Math.min(maxH, window.innerHeight - topbarH - statusH - margin * 2));
+      top = Math.max(topbarH + margin, Math.min(top, window.innerHeight - statusH - margin - maxH));
+      paramsPanelEl.classList.toggle('above', above);
+      paramsPanelEl.style.left = Math.round(left) + 'px';
+      paramsPanelEl.style.top = Math.round(top) + 'px';
+      paramsPanelEl.style.maxHeight = Math.round(maxH) + 'px';
     }
 
     function openParamsPanel(nodeId, focusFirst=false) {
@@ -1090,6 +1129,7 @@
       renderParamsPanel();
       positionParamsPanel();
       panel.classList.add('open');
+      requestAnimationFrame(() => positionParamsPanel());
       if (focusFirst) {
         setTimeout(() => {
           const first = panel.querySelector('textarea, input[type="text"], select');
@@ -2303,7 +2343,7 @@
       const outputs = getCompareOutputs();
       const grid = document.getElementById('compare-grid');
       if (outputs.length === 0) {
-        grid.innerHTML = '<div style="color:#555;font-size:12px;grid-column:1/-1;text-align:center;padding:30px">暂无已完成的产出节点</div>';
+        grid.innerHTML = '<div style="color:var(--text-4);font-size:12px;grid-column:1/-1;text-align:center;padding:30px">暂无已完成的产出节点</div>';
       } else {
         grid.innerHTML = outputs.map(n => {
           const cfg = NODE_CFG[n.type] || { title: n.type, color: '#555' };
@@ -2394,31 +2434,46 @@
     // ═══════════════════════════════════════════════════════════════
     let autoSaveTimer = null;
     function autoSave() {
+      if (typeof setSaveState === 'function') setSaveState('dirty');
       clearTimeout(autoSaveTimer);
       autoSaveTimer = setTimeout(() => {
         localStorage.setItem('autosave', JSON.stringify(canvasData));
       }, 2000);
     }
 
-    async function saveCanvas() {
-      const defaultName = activeCanvasId ? canvasData.name || '我的画布' : '我的画布';
-      const name = prompt('项目名称：', defaultName);
-      if (!name) return;
-      const r = await _apiFetch('/api/canvas/save', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: activeCanvasId || '',
-          name,
-          nodes: canvasData.nodes.map(n => ({ id:n.id, type:n.type, x:n.x, y:n.y, data:n.data })),
-          connections: canvasData.connections.map(c => ({ id:c.id, from:c.from, to:c.to, fromField:c.fromField, toField:c.toField }))
-        })
-      });
-      const d = await r.json();
-      const isUpdate = activeCanvasId === d.id && activeCanvasId;
-      activeCanvasId = d.id;
-      canvasData.name = d.name;
-      refreshProjectDrawer();
-      showToast(`已${isUpdate ? '更新' : '保存'}：${d.name}（${d.id}）`);
+    async function saveCanvas(forcePrompt) {
+      let name = canvasData.name || '';
+      if (!activeCanvasId || forcePrompt || !name) {
+        const defaultName = activeCanvasId ? (canvasData.name || '我的画布') : '我的画布';
+        name = prompt('项目名称：', defaultName);
+        if (!name) return;
+      }
+      try {
+        const r = await _apiFetch('/api/canvas/save', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: activeCanvasId || '',
+            name,
+            nodes: canvasData.nodes.map(n => ({ id:n.id, type:n.type, x:n.x, y:n.y, data:n.data })),
+            connections: canvasData.connections.map(c => ({ id:c.id, from:c.from, to:c.to, fromField:c.fromField, toField:c.toField }))
+          })
+        });
+        if (!r.ok) {
+          let detail = 'HTTP ' + r.status;
+          try { const e = await r.json(); detail = e.detail || detail; } catch (_) {}
+          throw new Error(detail);
+        }
+        const d = await r.json();
+        const isUpdate = !!(activeCanvasId && activeCanvasId === d.id);
+        activeCanvasId = d.id;
+        canvasData.name = d.name;
+        if (typeof setSaveState === 'function') setSaveState('saved');
+        if (typeof refreshTopbar === 'function') refreshTopbar();
+        refreshProjectDrawer();
+        showToast(`已${isUpdate ? '保存' : '创建'}：${d.name}`);
+      } catch (e) {
+        showToast('保存失败：' + e.message, 'error');
+      }
     }
     async function newProject() {
       if (!confirm('新建项目会清空当前画布，是否继续？')) return;
@@ -2431,11 +2486,8 @@
       nodeRuntime = {};
       renderConnections(); updateStatusbar(); updateRunSelectedBtn();
       closeModal();
-      // 放入两个示例节点引导
-      addNodeAt('image_input', 260, 250);
-      addNodeAt('gpt_image', 760, 250);
-      renderConnections();
-      autoSave();
+      if (typeof setSaveState === 'function') setSaveState('draft');
+      if (typeof refreshTopbar === 'function') refreshTopbar();
     }
     async function cloneCanvas(id) {
       try {
@@ -2461,12 +2513,112 @@
     };
 
 
+    // ═══════════════════════════════════════════════════════════════
+    // Studio 交互增强：快速运行 / 复制节点 / 全选 / 适应视图 / 空状态
+    // ═══════════════════════════════════════════════════════════════
+    function updateCanvasEmptyState() {
+      const empty = document.getElementById('canvas-empty');
+      if (!empty) return;
+      empty.classList.toggle('hidden', canvasData.nodes.length > 0);
+    }
+
+    function runNodeQuick(nodeId) {
+      const node = canvasData.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      selectedNodes.clear();
+      clearBoxSelection();
+      selectedNode = nodeId;
+      document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+      nodeElements[nodeId]?.classList.add('selected');
+      updateRunSelectedBtn();
+      runSelected();
+    }
+
+    function duplicateNode(nodeId) {
+      const src = canvasData.nodes.find(n => n.id === nodeId);
+      if (!src) return;
+      pushHistory();
+      const data = JSON.parse(JSON.stringify(src.data || {}));
+      delete data._error; delete data._width; delete data._height;
+      const node = { id: uid(), type: src.type, x: (src.x || 0) + 48, y: (src.y || 0) + 48, data };
+      canvasData.nodes.push(node);
+      renderNode(node);
+      renderConnections(); updateStatusbar(); autoSave();
+      selectedNode = node.id;
+      document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+      nodeElements[node.id]?.classList.add('selected');
+      updateRunSelectedBtn();
+      updateCanvasEmptyState();
+      showToast('已复制节点');
+    }
+
+    function selectAllNodes() {
+      if (!canvasData.nodes.length) return;
+      selectedNode = null;
+      selectedConn = null;
+      document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+      selectedNodes.clear();
+      canvasData.nodes.forEach(n => {
+        selectedNodes.add(n.id);
+        nodeElements[n.id]?.classList.add('box-selected');
+      });
+      updateRunSelectedBtn();
+      showToast(`已全选 ${selectedNodes.size} 个节点`);
+    }
+
+    function fitView() {
+      if (!canvasData.nodes.length) { resetView(); return; }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      canvasData.nodes.forEach(n => {
+        const el = nodeElements[n.id];
+        const w = el ? el.offsetWidth : 240, h = el ? el.offsetHeight : 160;
+        minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x + w); maxY = Math.max(maxY, n.y + h);
+      });
+      const vp = document.getElementById('viewport').getBoundingClientRect();
+      const pad = 72;
+      const scale = Math.min((vp.width - pad * 2) / Math.max(1, maxX - minX), (vp.height - pad * 2) / Math.max(1, maxY - minY), 1.35);
+      viewScale = Math.max(0.2, Math.min(3, scale));
+      viewX = vp.width / 2 - ((minX + maxX) / 2) * viewScale;
+      viewY = vp.height / 2 - ((minY + maxY) / 2) * viewScale;
+      applyTransform();
+    }
+
+    function addStarterChain() {
+      pushHistory();
+      const img = { id: uid(), type: 'image_input', x: 220, y: 240, data: getDefaultData('image_input') };
+      const gen = { id: uid(), type: 'gpt_image', x: 640, y: 240, data: getDefaultData('gpt_image') };
+      canvasData.nodes.push(img, gen);
+      canvasData.connections.push({ id: uid(), from: img.id, to: gen.id, fromField: 'image', toField: 'image1' });
+      renderNode(img); renderNode(gen);
+      renderConnections(); updateStatusbar(); updateCanvasEmptyState(); autoSave();
+      selectedNode = gen.id;
+      document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+      nodeElements[gen.id]?.classList.add('selected');
+      updateRunSelectedBtn();
+      setTimeout(() => fitView(), 20);
+      showToast('已添加示例链路：图片输入 → AI 生图');
+    }
+
+    window.duplicateNode = duplicateNode;
+    window.runNodeQuick = runNodeQuick;
+    window.addStarterChain = addStarterChain;
+    window.updateCanvasEmptyState = updateCanvasEmptyState;
+    window.fitView = fitView;
+    window.selectAllNodes = selectAllNodes;
+
 // ─── 命名空间挂载：把本模块声明式函数挂到 TuanboApp.canvas 做索引 ───
 Object.assign(TuanboApp.canvas, {
   applyModelCatalog: applyModelCatalog,
   applySettings: applySettings,
   videoChannelOptions: videoChannelOptions,
   cancelNode: cancelNode,
+  duplicateNode: duplicateNode,
+  runNodeQuick: runNodeQuick,
+  addStarterChain: addStarterChain,
+  updateCanvasEmptyState: updateCanvasEmptyState,
+  fitView: fitView,
+  selectAllNodes: selectAllNodes,
   uid: uid,
   snapshotCanvas: snapshotCanvas,
   pushHistory: pushHistory,

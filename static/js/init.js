@@ -41,6 +41,7 @@
       if ($s) $s.textContent = success;
       if ($f) $f.textContent = failed;
       if ($rd) $rd.style.display = running > 0 ? '' : 'none';
+      if (typeof updateCanvasEmptyState === 'function') updateCanvasEmptyState();
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -75,6 +76,7 @@
         const numEl = document.getElementById('candidate-num');
         if (numEl) numEl.textContent = opsState.candidateNum;
       }
+      if (typeof window.initShell === 'function') window.initShell();
       applyTransform();
       updateStatusbar();
       updateApprovalButton();
@@ -93,25 +95,29 @@
             canvasData.nodes.forEach(renderNode);
             renderConnections();
             updateStatusbar();
+            setTimeout(() => { if (typeof fitView === 'function') fitView(); }, 50);
           }
         } catch (e) { console.warn('恢复自动保存画布失败', e); }
       }
 
-      // 如果没有自动保存，放示例节点引导用户
-      if (canvasData.nodes.length === 0) {
-        addNodeAt('image_input', 260, 250);
-        addNodeAt('gpt_image', 760, 250);
-        renderConnections();
-        updateStatusbar();
-        undoStack = []; redoStack = []; updateUndoRedoButtons();
-      }
+      // 空画布展示引导卡片；新建/清空后都不再自动塞示例节点
+      if (typeof updateCanvasEmptyState === 'function') updateCanvasEmptyState();
+      if (typeof setSaveState === 'function') setSaveState(activeCanvasId ? 'saved' : 'draft');
 
-      window.addEventListener('resize', () => renderConnections());
+      window.addEventListener('resize', () => {
+        renderConnections();
+        if (typeof positionParamsPanel === 'function') positionParamsPanel();
+      });
       window.addEventListener('beforeunload', () => {
         localStorage.setItem('autosave', JSON.stringify(canvasData));
       });
 
       if (typeof initWorkspace === 'function') initWorkspace();
+      if (typeof switchMode === 'function') {
+        let savedMode = 'canvas';
+        try { savedMode = localStorage.getItem('ictb_mode') === 'ops' ? 'ops' : 'canvas'; } catch (e) {}
+        switchMode(savedMode);
+      }
     }
 
     bootstrapApp();

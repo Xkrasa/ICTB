@@ -97,3 +97,9 @@ batch → registry + engine + storage
 4. **双端架构**：Web 与桌面共用 FastAPI + 静态前端；桌面端用 pywebview 打开同源页面，未安装依赖时回退系统浏览器；Web 部署提供 Dockerfile / docker-compose。
 5. **离线测试模式**：`FAKE_GENERATION=true` 跳过真实外部 AI 调用，用于 CI/端到端测试/培训演示，生产默认关闭。
 6. **未采用**：P2 的组节点（会改动 DAG/交互模型，待单独评估后实施）；参考项目的插件市场/多端同步等暂不引入。
+
+### 界面重构（Studio）
+
+- `static/js/shell.js`：主题切换（`data-theme` + localStorage）、侧栏折叠、顶栏上下文（项目名/草稿/已保存）、保存状态指示、全局快捷键（Ctrl+S/A/Z、`?`、`F`、缩放）。
+- 设计 Tokens 改为暖石中性浅色默认 + 深色模式（`html[data-theme="dark"]`），移除霓虹主色与玻璃光晕；节点为白色卡片 + 悬浮操作条（运行/复制/删除）；画布底部创建 Dock、左下缩放 Dock、空画布引导卡片。
+- 交互补齐：新建/清空后空状态引导与“添加示例链路”、`fitView()` 适应节点、`selectAllNodes()` 全选、`duplicateNode()` 复制节点、`runNodeQuick()` 运行单节点、参数面板自动翻转/夹紧视口。

@@ -1,28 +1,27 @@
 // ═══ 运营生产台（ops.js）═══
 // 主播库/模板库/批量生成/候选采用/视频出片
     function switchMode(mode) {
-      const vp = document.getElementById('viewport');
-      const ops = document.getElementById('ops-view');
-      const btn = document.getElementById('mode-toggle');
-      if (mode === 'ops') {
-        vp.style.display = 'none';
-        ops.style.display = 'block';
-        btn.textContent = '高级画布';
-        btn.onclick = () => switchMode('canvas');
-        btn.style.background = 'rgba(167,139,250,0.12)';
-        loadBatchHistory();
-        btn.style.color = '#A78BFA';
-        btn.style.borderColor = 'rgba(167,139,250,0.25)';
+      const isOps = mode === 'ops';
+      document.body.dataset.mode = isOps ? 'ops' : 'canvas';
+      try { localStorage.setItem('ictb_mode', isOps ? 'ops' : 'canvas'); } catch (e) { /* ignore */ }
+      const navOps = document.getElementById('nav-ops');
+      const navCanvas = document.getElementById('nav-canvas');
+      if (navOps) navOps.classList.toggle('active', isOps);
+      if (navCanvas) navCanvas.classList.toggle('active', !isOps);
+      if (typeof refreshTopbar === 'function') refreshTopbar();
+      if (isOps) {
         loadStreamers();
         loadTemplates();
+        loadBatchHistory();
+        if (typeof APP_SETTINGS !== 'undefined' && APP_SETTINGS && APP_SETTINGS.candidates_per_streamer) {
+          opsState.candidateNum = APP_SETTINGS.candidates_per_streamer;
+          const n = document.getElementById('candidate-num');
+          if (n) n.textContent = opsState.candidateNum;
+        }
+        if (typeof updateTotalCands === 'function') updateTotalCands();
       } else {
-        vp.style.display = 'block';
-        ops.style.display = 'none';
-        btn.textContent = '运营模式';
-        btn.onclick = () => switchMode('ops');
-        btn.style.background = 'rgba(74,158,255,0.12)';
-        btn.style.color = '#4A9EFF';
-        btn.style.borderColor = 'rgba(74,158,255,0.25)';
+        if (typeof renderConnections === 'function') renderConnections();
+        if (typeof scheduleMinimap === 'function') scheduleMinimap();
       }
     }
 
@@ -110,7 +109,7 @@
     function updateSelectedChips() {
       const bar = document.getElementById('selected-chips');
       if (opsState.selectedStreamers.length === 0) {
-        bar.innerHTML = '<span style="color:#5a6573;font-size:12px">点击左侧主播库勾选（可多选）</span>';
+        bar.innerHTML = '<span style="color:var(--text-4);font-size:12px">点击左侧主播库勾选（可多选）</span>';
         return;
       }
       bar.innerHTML = opsState.selectedStreamers.map(sid => {
@@ -177,20 +176,29 @@
     }
 
     async function saveAsTemplate() {
-      if (canvasData.nodes.length === 0) { alert('画布为空，请先搭建节点链路'); return; }
+      if (canvasData.nodes.length === 0) { showToast('画布为空，请先搭建节点链路', 'error'); return; }
       const name = prompt('模板名称：', '');
       if (!name) return;
       const category = prompt('分类（如 服装风格/场景，可留空）：', '') || '';
-      const r = await _apiFetch('/api/templates', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name, category,
-          nodes: canvasData.nodes.map(n => ({ id:n.id, type:n.type, x:n.x, y:n.y, data:n.data })),
-          connections: canvasData.connections.map(c => ({ id:c.id, from:c.from, to:c.to, fromField:c.fromField, toField:c.toField }))
-        })
-      });
-      const d = await r.json();
-      alert(`已存为模板：${d.name}`);
+      try {
+        const r = await _apiFetch('/api/templates', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name, category,
+            nodes: canvasData.nodes.map(n => ({ id:n.id, type:n.type, x:n.x, y:n.y, data:n.data })),
+            connections: canvasData.connections.map(c => ({ id:c.id, from:c.from, to:c.to, fromField:c.fromField, toField:c.toField }))
+          })
+        });
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          throw new Error(d.detail || ('HTTP ' + r.status));
+        }
+        const d = await r.json();
+        showToast(`已存为模板：${d.name}`);
+        loadTemplates();
+      } catch (e) {
+        showToast('存为模板失败：' + e.message, 'error');
+      }
     }
 
     function escapeHtml(s) {
@@ -288,8 +296,8 @@
         batch.status === 'done' ? '已完成' : '运行中';
       progBody.innerHTML = `
         <div style="display:flex;align-items:end;gap:6px;margin-bottom:4px">
-          <span style="font-size:24px;font-weight:700;color:#e6edf3">${stats.success + stats.failed}</span>
-          <span style="font-size:13px;color:#8b97a7;margin-bottom:4px">/ ${stats.total} 张</span>
+          <span style="font-size:24px;font-weight:700;color:var(--text-1)">${stats.success + stats.failed}</span>
+          <span style="font-size:13px;color:var(--text-3);margin-bottom:4px">/ ${stats.total} 张</span>
         </div>
         <div class="batch-progress-bar"><div class="fill" style="width:${pct}%"></div></div>
         <div class="progress-stats">
@@ -437,10 +445,10 @@
             <textarea class="vr-prompt" placeholder="视频 prompt：描述运镜/动作/时长（建议 30-100 字）"
               oninput="videoPrompts['${item.streamer_id}']=this.value"
               ${isRunning ? 'disabled' : ''}>${escapeHtml(promptVal)}</textarea>
-            <select id="video-duration-${item.streamer_id}" style="font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:4px" ${isRunning ? 'disabled' : ''}>
+            <select id="video-duration-${item.streamer_id}" ${isRunning ? 'disabled' : ''}>
               <option value="4">4s</option><option value="8" selected>8s</option><option value="12">12s</option>
             </select>
-            <select id="video-ar-${item.streamer_id}" style="font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:4px" ${isRunning ? 'disabled' : ''}>
+            <select id="video-ar-${item.streamer_id}" ${isRunning ? 'disabled' : ''}>
               <option value="9:16" selected>9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option>
             </select>
             <div class="vr-actions">${actions}</div>

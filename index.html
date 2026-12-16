@@ -5,9 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 团播资产画布</title>
   <meta name="description" content="模板化批量生产主播素材：模板 / 批量候选 / 采用 / 出片"/>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ictb_theme');
+        if (!t) t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        if (localStorage.getItem('ictb_sidebar_collapsed') === '1') document.documentElement.classList.add('pre-collapsed');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body>
+<body data-mode="canvas">
 
   <!-- 隐藏 SVG 图标集 -->
   <svg style="display:none" aria-hidden="true">
@@ -36,47 +46,135 @@
     <symbol id="icon-list" viewBox="0 0 16 16">
       <path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.4"/>
     </symbol>
+    <symbol id="icon-logo" viewBox="0 0 24 24">
+      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M8 12.2l2.4 2.3L16 8.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-grid" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="14" y="3" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="3" y="14" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="14" y="14" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="icon-canvas" viewBox="0 0 24 24">
+      <path d="M4 8l8-4 8 4-8 4-8-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M4 16l8 4 8-4M4 12l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24">
+      <path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-book" viewBox="0 0 24 24">
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.5l1.9 1.1M17.2 15.4l1.9 1.1M4.9 16.5l1.9-1.1M17.2 8.6l1.9-1.1M3.8 12H6M18 12h2.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-theme" viewBox="0 0 24 24">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-panel" viewBox="0 0 24 24">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M9.5 4.5v15" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="icon-save" viewBox="0 0 24 24">
+      <path d="M5 4.5h11l3 3v12H5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M8 4.5v5h7v-5M8 19.5v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-undo" viewBox="0 0 24 24">
+      <path d="M9 7 4.5 11.5 9 16M5 11.5h8.5a5 5 0 0 1 0 10H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-redo" viewBox="0 0 24 24">
+      <path d="M15 7l4.5 4.5L15 16M19 11.5h-8.5a5 5 0 0 0 0 10H14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24">
+      <path d="M7.5 5.5v13l11-6.5z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24">
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24">
+      <path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l.8 12h9.4l.8-12M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-fit" viewBox="0 0 24 24">
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24">
+      <path d="M4 11.5L12 4l8 7.5M6.5 10v9.5h11V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
   </svg>
 
-  <!-- ═══════════ 工具栏 ═══════════ -->
-  <div id="toolbar">
-    <span class="logo">AI 团播<span>画布</span></span>
-    <button id="mode-toggle" class="tb-btn" onclick="switchMode('ops')" style="background:rgba(74,158,255,0.12);color:#4A9EFF;border-color:rgba(74,158,255,0.25)">运营模式</button>
-    <div class="tb-divider"></div>
-    <button class="tb-btn add-btn" data-type="image_input" title="图片输入" onclick="addNode('image_input')"><span class="icon"><svg><use href="#icon-image"/></svg></span>图片输入</button>
-    <button class="tb-btn add-btn" data-type="gpt_image" title="AI 生图" onclick="addNode('gpt_image')"><span class="icon"><svg><use href="#icon-spark"/></svg></span>AI 生图</button>
-    <button class="tb-btn add-btn" data-type="remove_bg" title="抠图" onclick="addNode('remove_bg')"><span class="icon"><svg><use href="#icon-scissors"/></svg></span>抠图</button>
-    <button class="tb-btn add-btn" data-type="mask_edit" title="遮罩" onclick="addNode('mask_edit')"><span class="icon"><svg><use href="#icon-brush"/></svg></span>遮罩</button>
-    <button class="tb-btn add-btn" data-type="seedance_video" title="视频生成" onclick="addNode('seedance_video')"><span class="icon"><svg><use href="#icon-video"/></svg></span>视频生成</button>
-    <div class="tb-divider"></div>
-    <button class="tb-btn" onclick="saveCanvas()">保存</button>
-    <button class="tb-btn" onclick="loadCanvasList()">加载</button>
-    <button class="tb-btn" onclick="saveAsTemplate()" style="color:#A78BFA">存为模板</button>
-    <div class="tb-divider"></div>
-    <button class="tb-btn" onclick="openPromptPanel()" title="浏览内置提示词库并套用到画布">提示词库</button>
-    <button class="tb-btn" onclick="openSettingsModal('prefs')" title="生成偏好 / 存储管理 / MCP 接入">设置</button>
-    <div class="spacer"></div>
-    <span id="zoom-display">100%</span>
-    <button class="tb-btn" onclick="zoomBy(1.2)" title="放大">+</button>
-    <button class="tb-btn" onclick="zoomBy(0.8)" title="缩小">−</button>
-    <button class="tb-btn" onclick="resetView()" title="复位">⌂</button>
-    <div class="tb-divider"></div>
-    <button class="tb-btn danger" onclick="clearCanvas()">清空</button>
-    <div class="tb-divider"></div>
-    <button class="tb-btn" onclick="cloneChain()">克隆链路</button>
-    <button class="tb-btn" id="btn-undo" onclick="undo()" title="撤销 (Ctrl+Z)" disabled>撤销</button>
-    <button class="tb-btn" id="btn-redo" onclick="redo()" title="重做 (Ctrl+Y)" disabled>重做</button>
-    <button class="tb-btn" onclick="showCompare()" title="对比运行结果">对比</button>
-    <button class="tb-btn" id="btn-approval" onclick="toggleApprovalMode()" title="开启后 AI 生成节点产出需手动批准才继续下游">批准模式</button>
-    <button class="tb-btn" onclick="runChain()" title="从链路源头开始级联运行（会重跑上游）">运行链路</button>
-    <button class="tb-btn" id="btn-run-selected" onclick="runSelected()" title="只运行选中节点，要求所有上游必须先成功" disabled>运行选中 (0)</button>
-    <button class="tb-btn primary" onclick="runCanvas()">▶ 运行全部</button>
-  </div>
+  <!-- ═══════════ 左侧导航 ═══════════ -->
+  <aside id="sidebar">
+    <div class="side-brand">
+      <div class="brand-mark"><svg><use href="#icon-logo"/></svg></div>
+      <div class="brand-text"><strong>团播工作台</strong><span>Asset Studio</span></div>
+    </div>
+    <nav class="side-nav">
+      <div class="side-label">工作台</div>
+      <button class="side-item" id="nav-ops" onclick="switchMode('ops')" title="运营生产台">
+        <svg><use href="#icon-grid"/></svg><span>运营生产台</span>
+      </button>
+      <button class="side-item active" id="nav-canvas" onclick="switchMode('canvas')" title="画布编排">
+        <svg><use href="#icon-canvas"/></svg><span>画布编排</span>
+      </button>
+      <div class="side-label">资源</div>
+      <button class="side-item" onclick="openMaterialPanel('real')" title="素材库">
+        <svg><use href="#icon-folder"/></svg><span>素材库</span>
+      </button>
+      <button class="side-item" onclick="openPromptPanel()" title="提示词库">
+        <svg><use href="#icon-book"/></svg><span>提示词库</span>
+      </button>
+    </nav>
+    <div class="side-footer">
+      <button class="side-item" onclick="toggleTheme()" title="切换浅色/深色主题">
+        <svg><use href="#icon-theme"/></svg><span id="theme-label">深色模式</span>
+      </button>
+      <button class="side-item" onclick="openShortcutsModal()" title="快捷键">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" stroke-linecap="round"/></svg><span>快捷键</span>
+      </button>
+      <button class="side-item" onclick="openSettingsModal('prefs')" title="设置">
+        <svg><use href="#icon-settings"/></svg><span>设置</span>
+      </button>
+      <div class="side-version" id="version-display"></div>
+    </div>
+  </aside>
 
-  <!-- ═══════════ 左侧项目抽屉 ═══════════ -->
-  <button id="project-drawer-toggle" onclick="toggleProjectDrawer()" title="项目列表">
-    <svg><use href="#icon-list"/></svg>
-  </button>
+  <header id="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" onclick="toggleSidebar()" title="收起 / 展开侧栏">
+        <svg><use href="#icon-panel"/></svg>
+      </button>
+      <div class="topbar-title-group">
+        <h1 id="topbar-title">画布编排</h1>
+        <span id="topbar-subtitle" class="topbar-subtitle"></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="topbar-group canvas-only">
+        <button class="tb-btn" onclick="toggleProjectDrawer()" title="项目列表"><svg><use href="#icon-folder"/></svg>项目</button>
+        <button class="tb-btn" onclick="saveCanvas()" title="保存 (Ctrl+S)"><svg><use href="#icon-save"/></svg>保存</button>
+        <span id="save-status" class="save-status" data-state="draft"><span class="dot"></span><span class="save-text">草稿</span></span>
+        <span class="tb-divider"></span>
+        <button class="tb-btn" id="btn-undo" onclick="undo()" title="撤销 (Ctrl+Z)" disabled><svg><use href="#icon-undo"/></svg></button>
+        <button class="tb-btn" id="btn-redo" onclick="redo()" title="重做 (Ctrl+Shift+Z)" disabled><svg><use href="#icon-redo"/></svg></button>
+        <span class="tb-divider"></span>
+        <button class="tb-btn" id="btn-run-selected" onclick="runSelected()" title="只运行选中节点，要求上游已完成" disabled>运行选中 (0)</button>
+        <button class="tb-btn" id="btn-approval" onclick="toggleApprovalMode()" title="开启后 AI 生成节点产出需手动批准才继续下游"><svg><use href="#icon-check"/></svg>批准模式</button>
+        <button class="tb-btn primary" onclick="runCanvas()" title="运行全部节点"><svg><use href="#icon-play"/></svg>运行全部</button>
+      </div>
+      <div class="topbar-group ops-only">
+        <button class="tb-btn" onclick="openSettingsModal('prefs')"><svg><use href="#icon-settings"/></svg>生成偏好</button>
+      </div>
+    </div>
+  </header>
+
   <div id="project-drawer-overlay" onclick="closeProjectDrawer()"></div>
   <aside id="project-drawer">
     <div class="pd-header">
@@ -90,7 +188,7 @@
       <input type="file" id="import-canvas-file" accept=".zip,application/zip" style="display:none" onchange="importCanvasFile(this)"/>
     </div>
     <div id="project-drawer-body">
-      <div style="color:#5a6573;font-size:12px;text-align:center;padding:20px">加载中...</div>
+      <div style="color:var(--text-4);font-size:12px;text-align:center;padding:20px">加载中...</div>
     </div>
   </aside>
 
@@ -101,13 +199,31 @@
       <svg id="svg-layer"></svg>
       <div id="nodes-layer"></div>
     </div>
+    <div id="canvas-empty" class="canvas-empty hidden">
+      <div class="ce-card">
+        <div class="ce-eyebrow">画布</div>
+        <h2>从一条链路开始</h2>
+        <p>把图片输入、AI 生图、抠图、遮罩与视频生成串成可复用的模板，再交给运营生产台批量出图、选片与出片。</p>
+        <div class="ce-actions">
+          <button class="btn primary" onclick="addStarterChain()">添加示例链路</button>
+          <button class="btn" onclick="addNode('image_input')">添加图片输入</button>
+          <button class="btn ghost" onclick="switchMode('ops')">打开运营生产台</button>
+        </div>
+        <div class="ce-tips">
+          <span><kbd>双击空白</kbd> 添加节点</span>
+          <span><kbd>Shift</kbd> + 拖动 框选</span>
+          <span><kbd>空格</kbd> + 拖动 平移</span>
+          <span><kbd>?</kbd> 快捷键</span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ═══════════ 运营前台 ═══════════ -->
-  <div id="ops-view" style="display:none; position:fixed; top:52px; left:0; right:0; bottom:0; overflow:auto;">
+  <div id="ops-view">
     <div class="ops-grid">
       <!-- 左栏：主播库 -->
-      <aside class="ops-panel" style="height:fit-content; position:sticky; top:0;">
+      <aside class="ops-panel">
         <div class="ops-panel-head">
           <span class="title">主播库</span>
           <button class="ops-btn small" onclick="toggleAddStreamerForm()">+ 添加</button>
@@ -127,7 +243,7 @@
       </aside>
 
       <!-- 中栏：5步生产流程 -->
-      <section style="display:flex; flex-direction:column; gap:16px;">
+      <section class="ops-steps">
         <!-- 步骤1：选模板 -->
         <div class="ops-panel">
           <div class="ops-panel-head">
@@ -151,19 +267,19 @@
           </div>
           <div class="ops-panel-body">
             <div class="selected-chips" id="selected-chips">
-              <span style="color:#5a6573;font-size:12px">点击左侧主播库勾选（可多选）</span>
+              <span style="color:var(--text-4);font-size:12px">点击左侧主播库勾选（可多选）</span>
             </div>
             <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
               <div class="num-stepper">
                 <button onclick="adjustCandidates(-1)">−</button>
                 <div class="num-val" id="candidate-num">3</div>
                 <button onclick="adjustCandidates(1)">+</button>
-                <span style="font-size:12px;color:#8b97a7;margin-left:6px">张/人 · 共 <span id="total-cands">0</span> 张</span>
+                <span style="font-size:12px;color:var(--text-3);margin-left:6px">张/人 · 共 <span id="total-cands">0</span> 张</span>
               </div>
               <button class="ops-btn primary" id="start-batch-btn" onclick="startBatch()" style="margin-left:auto">
                 开始批量生成
               </button>
-              <select id="batch-history-select" onchange="selectBatchFromHistory(this)" style="font-size:12px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#555;max-width:260px">
+              <select id="batch-history-select" onchange="selectBatchFromHistory(this)" style="max-width:260px">
                 <option value="">-- 历史批次 --</option>
               </select>
             </div>
@@ -175,7 +291,7 @@
           <div class="ops-panel-head">
             <span class="title"><span class="step-num" id="step4-num">4</span>候选采用</span>
             <div style="display:flex;align-items:center;gap:8px">
-              <span style="font-size:11px;color:#8b97a7" id="candidate-status-text"></span>
+              <span style="font-size:11px;color:var(--text-4)" id="candidate-status-text"></span>
               <button class="ops-btn small danger" onclick="cancelCurrentBatch()" title="停止当前批次运行中的候选/视频任务">停止批次</button>
             </div>
           </div>
@@ -186,18 +302,18 @@
         <div class="ops-panel" id="video-panel" style="display:none">
           <div class="ops-panel-head">
             <span class="title"><span class="step-num" id="step5-num">5</span>出片</span>
-            <span style="font-size:11px;color:#8b97a7" id="video-status-text"></span>
+            <span style="font-size:11px;color:var(--text-4)" id="video-status-text"></span>
           </div>
           <div class="ops-panel-body" id="video-rows-container"></div>
         </div>
       </section>
 
       <!-- 右栏：任务进度 + 错误汇总 -->
-      <aside style="display:flex; flex-direction:column; gap:16px;">
+      <aside class="ops-side">
         <div class="ops-panel">
           <div class="ops-panel-head">
             <span class="title">任务进度</span>
-            <span style="font-size:11px;color:#8b97a7" id="batch-status-badge">待机</span>
+            <span style="font-size:11px;color:var(--text-4)" id="batch-status-badge">待机</span>
           </div>
           <div class="ops-panel-body" id="batch-progress-body">
             <div class="ops-empty">尚未启动批量任务</div>
@@ -302,12 +418,12 @@
     <div class="sb-item"><span class="sb-key">连线</span><span class="sb-val" id="sb-conns">0</span></div>
     <div class="sb-divider"></div>
     <div class="sb-item"><span class="sb-dot running" style="display:none" id="sb-dot-running"></span><span class="sb-key">运行中</span><span class="sb-val" id="sb-running">0</span></div>
-    <div class="sb-item"><span class="sb-dot success" style="opacity:0.5"></span><span class="sb-key">完成</span><span class="sb-val" id="sb-success">0</span></div>
-    <div class="sb-item"><span class="sb-dot failed" style="opacity:0.5"></span><span class="sb-key">失败</span><span class="sb-val" id="sb-failed">0</span></div>
+    <div class="sb-item"><span class="sb-dot success" style="opacity:0.6"></span><span class="sb-key">完成</span><span class="sb-val" id="sb-success">0</span></div>
+    <div class="sb-item"><span class="sb-dot failed" style="opacity:0.6"></span><span class="sb-key">失败</span><span class="sb-val" id="sb-failed">0</span></div>
     <div style="flex:1"></div>
-    <div class="sb-item" style="color:var(--text-4)">右键添加节点 · 拖端口连线 · 滚轮缩放 · 中键/空格平移</div>
+    <div class="sb-item" style="color:var(--text-4)">右键添加节点 · 拖拽端口连线 · 滚轮缩放</div>
     <div class="sb-divider"></div>
-    <div class="sb-item"><span class="sb-key" id="version-display"></span></div>
+    <button class="sb-link" onclick="openShortcutsModal()" title="查看快捷键">快捷键 ?</button>
   </div>
 
   <div id="side-panel-overlay" onclick="closeSidePanel()"></div>
@@ -353,6 +469,54 @@
     </div>
   </div>
 
+
+  <!-- 画布底部创建栏（借鉴无限画布 bottom dock） -->
+  <div class="canvas-dock" id="canvas-dock">
+    <button class="dock-btn" data-type="image_input" onclick="addNode('image_input')" title="图片输入"><svg><use href="#icon-image"/></svg><span>图片输入</span></button>
+    <button class="dock-btn" data-type="gpt_image" onclick="addNode('gpt_image')" title="AI 生图"><svg><use href="#icon-spark"/></svg><span>AI 生图</span></button>
+    <button class="dock-btn" data-type="remove_bg" onclick="addNode('remove_bg')" title="抠图"><svg><use href="#icon-scissors"/></svg><span>抠图</span></button>
+    <button class="dock-btn" data-type="mask_edit" onclick="addNode('mask_edit')" title="遮罩编辑"><svg><use href="#icon-brush"/></svg><span>遮罩</span></button>
+    <button class="dock-btn" data-type="seedance_video" onclick="addNode('seedance_video')" title="视频生成"><svg><use href="#icon-video"/></svg><span>视频生成</span></button>
+    <span class="dock-sep"></span>
+    <button class="dock-btn text-only" onclick="cloneChain()" title="克隆选中节点所在链路">克隆链路</button>
+    <button class="dock-btn text-only" onclick="saveAsTemplate()" title="保存为可复用模板">存为模板</button>
+    <button class="dock-btn text-only" onclick="showCompare()" title="对比已完成产物">对比</button>
+    <button class="dock-btn text-only danger" onclick="clearCanvas()" title="清空当前画布">清空</button>
+  </div>
+
+  <!-- 缩放控制（左下角，参考无限画布） -->
+  <div class="zoom-dock">
+    <button class="icon-btn" onclick="zoomBy(0.8)" title="缩小 (Ctrl+-)"><svg><use href="#icon-minus"/></svg></button>
+    <span id="zoom-display" onclick="resetView()" title="点击复位 100%">100%</span>
+    <button class="icon-btn" onclick="zoomBy(1.2)" title="放大 (Ctrl+=)"><svg><use href="#icon-plus"/></svg></button>
+    <span class="zoom-sep"></span>
+    <button class="icon-btn" onclick="fitView()" title="适应全部节点 (F)"><svg><use href="#icon-fit"/></svg></button>
+    <button class="icon-btn" onclick="resetView()" title="复位视图"><svg><use href="#icon-home"/></svg></button>
+  </div>
+
+  <!-- 快捷键 -->
+  <div id="shortcuts-modal" class="app-modal" onclick="if(event.target===this)closeShortcutsModal()">
+    <div class="app-modal-box shortcuts-box">
+      <div class="app-modal-header">
+        <span class="app-modal-title">快捷键</span>
+        <span class="app-modal-close" onclick="closeShortcutsModal()">✕</span>
+      </div>
+      <div class="shortcuts-body">
+        <div class="shortcut-row"><span>画布平移</span><span class="shortcut-keys"><kbd>空格</kbd><kbd>拖动</kbd></span></div>
+        <div class="shortcut-row"><span>缩放视图</span><span class="shortcut-keys"><kbd>滚轮</kbd></span></div>
+        <div class="shortcut-row"><span>框选节点</span><span class="shortcut-keys"><kbd>Shift</kbd><kbd>拖动</kbd></span></div>
+        <div class="shortcut-row"><span>全选节点</span><span class="shortcut-keys"><kbd>Ctrl/⌘</kbd><kbd>A</kbd></span></div>
+        <div class="shortcut-row"><span>复制 / 粘贴</span><span class="shortcut-keys"><kbd>Ctrl/⌘</kbd><kbd>C</kbd><kbd>V</kbd></span></div>
+        <div class="shortcut-row"><span>撤销 / 重做</span><span class="shortcut-keys"><kbd>Ctrl/⌘</kbd><kbd>Z</kbd><kbd>Shift+Z</kbd></span></div>
+        <div class="shortcut-row"><span>删除选中</span><span class="shortcut-keys"><kbd>Delete</kbd></span></div>
+        <div class="shortcut-row"><span>保存画布</span><span class="shortcut-keys"><kbd>Ctrl/⌘</kbd><kbd>S</kbd></span></div>
+        <div class="shortcut-row"><span>适应全部节点</span><span class="shortcut-keys"><kbd>F</kbd></span></div>
+        <div class="shortcut-row"><span>取消选择 / 关闭面板</span><span class="shortcut-keys"><kbd>Esc</kbd></span></div>
+        <div class="shortcut-row"><span>打开快捷键说明</span><span class="shortcut-keys"><kbd>?</kbd></span></div>
+        <div class="shortcut-row"><span>双击空白画布</span><span class="shortcut-keys"><kbd>添加节点面板</kbd></span></div>
+      </div>
+    </div>
+  </div>
 
   <!-- 提示词库面板 -->
   <div id="prompt-panel" class="app-modal" onclick="if(event.target===this)closePromptPanel()">
@@ -402,6 +566,7 @@
   <script src="/static/js/material.js"></script>
   <script src="/static/js/prompt.js"></script>
   <script src="/static/js/workspace.js"></script>
+  <script src="/static/js/shell.js"></script>
   <script src="/static/js/init.js"></script>
 </body>
 </html>
