@@ -63,8 +63,8 @@ async def test_resume_interrupted_seedance_video(clean_registry, monkeypatch):
     assert registry.get("c1:vid1")["status"] == "success"
     assert registry.get("c1:vid1")["video_url"] == "/assets/2026/07/resumed.mp4"
     assert registry.get("c1:vid2")["status"] == "success"
-    # gpt_image 不在恢复列表中，保持 running
-    assert registry.get("c1:img1")["status"] == "running"
+    # gpt_image 缺少可识别模型（channel 为空）→ 不可续跑，标记为 interrupted
+    assert registry.get("c1:img1")["status"] == "interrupted"
 
 
 @pytest.mark.asyncio

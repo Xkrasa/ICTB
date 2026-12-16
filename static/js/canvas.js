@@ -100,93 +100,51 @@
     function getDefaultData(type) {
       switch (type) {
         case 'image_input': return { image_url: null };
-        case 'gpt_image': return { prompt:'', hair_url:'', makeup:'', clothing_url:'', model:'gpt-image-2', size:'1024x1024', image1:'', image2:'', image2_url:'', image3_url:'', image4_url:'', mj_version:'Midjourney V7' };
+        case 'gpt_image': {
+          const preferred = APP_SETTINGS.image_model;
+          const model = AI_IMAGE_MODEL_CFG[preferred] ? preferred : (Object.keys(AI_IMAGE_MODEL_CFG)[0] || 'gpt-image-2');
+          const cfg = AI_IMAGE_MODEL_CFG[model] || {};
+          return {
+            prompt:'', hair_url:'', makeup:'', clothing_url:'', model,
+            size: cfg.defaultSize || APP_SETTINGS.image_resolution || '1024x1024',
+            aspect_ratio: cfg.defaultAspect || APP_SETTINGS.image_aspect_ratio || '9:16',
+            resolution: cfg.defaultRes || APP_SETTINGS.image_resolution || '1k',
+            quality: cfg.defaultQuality || 'medium',
+            mj_version: cfg.defaultMjVersion || 'Midjourney V7',
+            image1:'', image2:'', image2_url:'', image3_url:'', image4_url:''
+          };
+        }
         case 'remove_bg': return {};
         case 'mask_edit': return { mask_url: null, mask_mode: 'auto_face' };
-        case 'seedance_video': return { prompt:'', duration:'8', aspect_ratio:'9:16', channel:'official', first_frame:'', last_frame:'', image_url:'', image2_url:'', resolution:'480p', video_url:'', generate_audio:false, real_person_mode:false };
+        case 'seedance_video': return {
+          prompt:'',
+          duration: APP_SETTINGS.video_duration || '8',
+          aspect_ratio: APP_SETTINGS.video_aspect_ratio || '9:16',
+          channel: APP_SETTINGS.video_channel || 'official',
+          first_frame:'', last_frame:'', image_url:'', image2_url:'',
+          resolution: APP_SETTINGS.video_resolution || '480p',
+          video_url:'', generate_audio:false, real_person_mode:false
+        };
         default: return {};
       }
     }
-    const AI_IMAGE_MODEL_CFG = {
-      'gpt-image-2': {
-        label: 'GPT-image2.0',
-        sizes: ['auto', '1024x1024', '1536x1024', '1024x1536'],
-        defaultSize: '1024x1024',
-        cost: '≈0.03元'
-      },
-      'rh_gpt_image_i2i': {
-        label: 'RH gpt低价',
-        resolutions: ['1k', '2k', '4k'],
-        defaultRes: '1k',
-        aspectRatios: ['9:16', '16:9', '1:1', '4:3', '3:4', '3:2', '2:3', '5:4', '4:5', '21:9'],
-        defaultAspect: '9:16',
-        cost: 'RH 低价版'
-      },
-      'nano_banana_pro': {
-        label: 'Nano Banana Pro',
-        resolutions: ['1k', '2k', '4k'],
-        defaultRes: '1k',
-        aspectRatios: ['9:16', '16:9', '1:1', '4:3', '3:4', '4:5'],
-        defaultAspect: '9:16',
-        cost: 'Nano Banana Pro'
-      },
-      'nano_banana_2': {
-        label: 'Nano Banana 2.0',
-        resolutions: ['1k', '2k', '4k'],
-        defaultRes: '1k',
-        aspectRatios: ['9:16', '16:9', '1:1', '4:3', '3:4', '4:5'],
-        defaultAspect: '9:16',
-        cost: 'Nano Banana 2.0'
-      },
-      'rh_gpt_image_official': {
-        label: 'RH gpt稳定版',
-        resolutions: ['1k', '2k', '4k'],
-        defaultRes: '2k',
-        aspectRatios: ['1:1','1:2','2:1','1:3','3:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','21:9','9:21','16:9'],
-        defaultAspect: '9:16',
-        qualities: ['low', 'medium', 'high'],
-        defaultQuality: 'medium',
-        cost: 'RH 稳定版'
-      },
-      'flux_klein_9b': {
-        label: 'FLUX Klein 9B',
-        aspectRatios: ['1:1','3:4','4:3','9:16','16:9','2:3','3:2','auto'],
-        defaultAspect: '1:1',
-        cost: 'FLUX.2 Klein 9B 编辑'
-      },
-      'seedream_v4': {
-        label: 'Seedream V4',
-        resolutions: ['1k', '2k', '4k'],
-        defaultRes: '2k',
-        cost: 'Seedream V4 图生图'
-      },
-      'seedream_v5_lite': {
-        label: 'Seedream V5 Lite',
-        resolutions: ['2k', '3k'],
-        defaultRes: '2k',
-        cost: 'Seedream V5 Lite 图生图'
-      },
-      'midjourney_v7': {
-        label: 'Midjourney V7',
-        aspectRatios: ['auto','1:1','16:9','16:10','4:3','3:2','9:16','10:16','3:4','2:3'],
-        defaultAspect: '3:4',
-        mjVersions: ['Midjourney V7','Midjourney V6.1','Midjourney V6','Midjourney V5.2','Midjourney V5.1','Niji V5','Niji V6'],
-        defaultMjVersion: 'Midjourney V7',
-        cost: 'MJ V7 文生图'
-      },
-      'flux2': {
-        label: 'FLUX2 图生图',
-        aspectRatios: ['1:1','9:16','16:9','4:3','3:4','3:2','2:3'],
-        defaultAspect: '9:16',
-        cost: 'FLUX2 图生图'
-      },
-      'krea2': {
-        label: 'Krea2 满血版',
-        aspectRatios: ['1:1 (Square)','2:3 (Portrait Photo)','3:2 (Photo)','3:4 (Portrait Standard)','4:3 (Standard)','9:16 (Portrait Widescreen)','16:9 (Widescreen)','21:9 (Ultrawide)'],
-        defaultAspect: '9:16 (Portrait Widescreen)',
-        cost: 'Krea2 文生图'
-      }
-    };
+    // 模型目录由后端 /api/models 下发（applyModelCatalog 在 init 启动时调用）
+    function applyModelCatalog(data) {
+      if (!data) return;
+      if (data.image) AI_IMAGE_MODEL_CFG = data.image;
+      if (data.video) VIDEO_CHANNEL_CFG = data.video;
+      if (data.defaults) APP_SETTINGS = Object.assign({}, APP_SETTINGS, data.defaults);
+    }
+    function applySettings(settings) {
+      if (settings && typeof settings === 'object') APP_SETTINGS = Object.assign({}, APP_SETTINGS, settings);
+    }
+    function videoChannelOptions(selected) {
+      const cfg = VIDEO_CHANNEL_CFG && Object.keys(VIDEO_CHANNEL_CFG).length ? VIDEO_CHANNEL_CFG : null;
+      const entries = cfg
+        ? Object.values(cfg).map(v => [v.id, v.label])
+        : [['official','seedance 官方稳定版'],['low_cost','seedance 低价版'],['first_last_frame','seedance 首尾帧'],['seedance_2.0','seedance 2.0 多模态'],['seedance_2.0_fast','seedance 2.0 Fast'],['seedance_2.0_mini','seedance 2.0 Mini 图生视频']];
+      return entries.map(([id, label]) => `<option value="${id}" ${id === selected ? 'selected' : ''}>${label}</option>`).join('');
+    }
     function removeNode(id) {
       pushHistory();
       canvasData.connections = canvasData.connections.filter(c => c.from !== id && c.to !== id);
@@ -537,7 +495,14 @@
       if (node.data.model === 'gpt-image-2-official') {
         node.data.model = 'gpt-image-2';
       }
-      if (!AI_IMAGE_MODEL_CFG[node.data.model]) node.data.model = 'gpt-image-2';
+      const knownModels = Object.keys(AI_IMAGE_MODEL_CFG);
+      if (knownModels.length === 0) {
+        if (!node.data.model) node.data.model = 'gpt-image-2';
+        return;
+      }
+      if (!AI_IMAGE_MODEL_CFG[node.data.model]) {
+        node.data.model = AI_IMAGE_MODEL_CFG['gpt-image-2'] ? 'gpt-image-2' : knownModels[0];
+      }
       const cfg = AI_IMAGE_MODEL_CFG[node.data.model];
       if (node.data.prompt == null) node.data.prompt = '';
       if (node.data.hair_url == null) node.data.hair_url = '';
@@ -548,11 +513,11 @@
       if (node.data.image4_url == null) node.data.image4_url = '';
       if (node.data.model === 'gpt-image-2') {
         if (node.data.resolution && !node.data.size) node.data.size = node.data.resolution;
-        if (!cfg.sizes.includes(node.data.size)) node.data.size = cfg.defaultSize;
+        if (cfg.sizes && !cfg.sizes.includes(node.data.size)) node.data.size = cfg.defaultSize;
         return;
       }
-      if (!cfg.resolutions || !cfg.resolutions.includes(node.data.resolution)) node.data.resolution = cfg.defaultRes;
-      if (!cfg.aspectRatios || !cfg.aspectRatios.includes(node.data.aspect_ratio)) node.data.aspect_ratio = cfg.defaultAspect;
+      if (cfg.resolutions && !cfg.resolutions.includes(node.data.resolution)) node.data.resolution = cfg.defaultRes;
+      if (cfg.aspectRatios && !cfg.aspectRatios.includes(node.data.aspect_ratio)) node.data.aspect_ratio = cfg.defaultAspect;
     }
     function refreshNodeBody(nodeId) {
       // 新架构：不再有内嵌 body，改为刷新预览层 + 元信息 + 参数面板
@@ -562,11 +527,11 @@
     function setNodeModel(nodeId, model) {
       const node = canvasData.nodes.find(n => n.id === nodeId);
       if (!node) return;
-      const cfg = AI_IMAGE_MODEL_CFG[model] || AI_IMAGE_MODEL_CFG['gpt-image-2'];
+      const cfg = AI_IMAGE_MODEL_CFG[model] || AI_IMAGE_MODEL_CFG['gpt-image-2'] || {};
       node.data.model = model;
       if (model === 'gpt-image-2') {
         if (node.data.resolution && !node.data.size) node.data.size = node.data.resolution;
-        if (!cfg.sizes.includes(node.data.size)) node.data.size = cfg.defaultSize;
+        if (cfg.sizes && !cfg.sizes.includes(node.data.size)) node.data.size = cfg.defaultSize || node.data.size;
       } else {
         if (cfg.aspectRatios && !cfg.aspectRatios.includes(node.data.aspect_ratio)) {
           node.data.aspect_ratio = cfg.defaultAspect;
@@ -1165,6 +1130,7 @@
           </span>
           <span class="pp-subtitle">#${node.id.slice(0,6)} · ${statusLabel}</span>
           <div class="pp-actions">
+            ${['pending','running','awaiting_approval'].includes(status) ? `<button class="pp-btn danger" onclick="cancelNode('${node.id}')" title="取消当前任务">停止</button>` : ''}
             <button class="pp-btn primary" onclick="runNodeFromPanel('${node.id}')">▶ 运行</button>
             <button class="pp-btn" onclick="closeParamsPanel()" title="关闭 (Esc)">✕</button>
           </div>
@@ -1344,7 +1310,7 @@
       const d = node.data;
       const nid = node.id;
       const model = d.model || 'gpt-image-2';
-      const cfg = AI_IMAGE_MODEL_CFG[model] || AI_IMAGE_MODEL_CFG['gpt-image-2'];
+      const cfg = AI_IMAGE_MODEL_CFG[model] || AI_IMAGE_MODEL_CFG['gpt-image-2'] || {};
       const isGpt2 = model === 'gpt-image-2';
       const prompt = d.prompt || getDefaultImagePrompt();
       const modelOpts = Object.entries(AI_IMAGE_MODEL_CFG).map(([k,v]) =>
@@ -1633,12 +1599,7 @@
         <div class="pp-field">
           <div class="pp-label">渠道 (channel)</div>
           <select onchange="updateNodeData('${nid}','channel',this.value); renderParamsPanel()">
-            <option value="official" ${channel==='official'?'selected':''}>seedance 官方稳定版</option>
-            <option value="low_cost" ${channel==='low_cost'?'selected':''}>seedance 低价版</option>
-            <option value="first_last_frame" ${isFirstLast?'selected':''}>seedance 首尾帧</option>
-            <option value="seedance_2.0" ${channel==='seedance_2.0'?'selected':''}>seedance 2.0 多模态</option>
-            <option value="seedance_2.0_fast" ${channel==='seedance_2.0_fast'?'selected':''}>seedance 2.0 Fast</option>
-            <option value="seedance_2.0_mini" ${isMini?'selected':''}>seedance 2.0 Mini 图生视频</option>
+            ${videoChannelOptions(channel)}
           </select>
         </div>
         <div class="pp-field">
@@ -2097,8 +2058,9 @@
       if (nodes.length === 0) { showToast('没有可运行的节点', 'error'); return; }
 
       Object.keys(pollTimers).forEach(stopPolling);
+      const idemKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (uid() + Date.now());
       const r = await _apiFetch('/api/canvas/run', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
         body: JSON.stringify({
           canvas_id: activeCanvasId || '',                         // 画布定义 ID
           nodes: nodes.map(n => ({ id:n.id, type:n.type, x:n.x, y:n.y, data:n.data })),
@@ -2113,7 +2075,12 @@
           approval_mode: approvalMode,                              // 批准模式开关
         })
       });
-      if (!r.ok) { showToast('提交失败: HTTP ' + r.status, 'error'); return; }
+      if (!r.ok) {
+        let detail = 'HTTP ' + r.status;
+        try { const e = await r.json(); detail = e.detail || detail; } catch (_) {}
+        showToast('提交失败: ' + detail, 'error');
+        return;
+      }
       const d = await r.json();
       currentCanvasId = d.canvas_id;
       nodeRuntime = {};
@@ -2142,6 +2109,22 @@
         btn.textContent = '批准模式';
       }
     }
+    async function cancelNode(nodeId) {
+      if (!currentCanvasId) { showToast('当前没有运行中的画布实例'); return; }
+      try {
+        const r = await _apiFetch(`/api/canvas/${currentCanvasId}/cancel/${nodeId}`, { method: 'POST' });
+        if (!r.ok) {
+          let detail = '取消失败';
+          try { const d = await r.json(); detail = d.detail || detail; } catch (_) {}
+          showToast(detail, 'error');
+          return;
+        }
+        updateNodeUI(nodeId, { status: 'cancelled', progress: nodeRuntime[nodeId]?.progress || 0, error: '任务已取消' });
+        showToast('已取消任务');
+      } catch (e) { showToast('取消请求失败'); }
+    }
+    window.cancelNode = cancelNode;
+
     async function approveNode(nodeId) {
       if (!currentCanvasId) return;
       try {
@@ -2181,7 +2164,7 @@
           let allDone = nodes.length > 0;
           for (const d of nodes) {
             updateNodeUI(d.node_id, d);
-            if (!['success','failed','blocked','interrupted','awaiting_approval'].includes(d.status)) allDone = false;
+            if (!['success','failed','blocked','interrupted','cancelled','awaiting_approval'].includes(d.status)) allDone = false;
             if (d.status === 'awaiting_approval') renderApprovalActions(d.node_id);
           }
           if (allDone) { stopCanvasPolling(); checkAllDone(); }
@@ -2302,7 +2285,7 @@
         for (var nid in nodeRuntime) {
           var s = nodeRuntime[nid] && nodeRuntime[nid].status;
           if (s === 'success') succ++;
-          else if (s === 'failed' || s === 'blocked' || s === 'interrupted') fail++;
+          else if (s === 'failed' || s === 'blocked' || s === 'interrupted' || s === 'cancelled') fail++;
         }
         if (fail > 0) showToast('完成：成功 ' + succ + ' / 失败 ' + fail, fail > succ ? 'error' : 'info');
         else showToast('全部完成（' + succ + ' 个节点）', 'success');
@@ -2480,6 +2463,10 @@
 
 // ─── 命名空间挂载：把本模块声明式函数挂到 TuanboApp.canvas 做索引 ───
 Object.assign(TuanboApp.canvas, {
+  applyModelCatalog: applyModelCatalog,
+  applySettings: applySettings,
+  videoChannelOptions: videoChannelOptions,
+  cancelNode: cancelNode,
   uid: uid,
   snapshotCanvas: snapshotCanvas,
   pushHistory: pushHistory,

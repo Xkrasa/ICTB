@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 团播资产画布</title>
+  <meta name="description" content="模板化批量生产主播素材：模板 / 批量候选 / 采用 / 出片"/>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -42,15 +43,18 @@
     <span class="logo">AI 团播<span>画布</span></span>
     <button id="mode-toggle" class="tb-btn" onclick="switchMode('ops')" style="background:rgba(74,158,255,0.12);color:#4A9EFF;border-color:rgba(74,158,255,0.25)">运营模式</button>
     <div class="tb-divider"></div>
-    <button class="tb-btn add-btn" data-type="image_input" onclick="addNode('image_input')"><span class="icon"><svg><use href="#icon-image"/></svg></span>图片输入</button>
-    <button class="tb-btn add-btn" data-type="gpt_image" onclick="addNode('gpt_image')"><span class="icon"><svg><use href="#icon-spark"/></svg></span>AI 生图</button>
-    <button class="tb-btn add-btn" data-type="remove_bg" onclick="addNode('remove_bg')"><span class="icon"><svg><use href="#icon-scissors"/></svg></span>抠图</button>
-    <button class="tb-btn add-btn" data-type="mask_edit" onclick="addNode('mask_edit')"><span class="icon"><svg><use href="#icon-brush"/></svg></span>遮罩</button>
-    <button class="tb-btn add-btn" data-type="seedance_video" onclick="addNode('seedance_video')"><span class="icon"><svg><use href="#icon-video"/></svg></span>视频生成</button>
+    <button class="tb-btn add-btn" data-type="image_input" title="图片输入" onclick="addNode('image_input')"><span class="icon"><svg><use href="#icon-image"/></svg></span>图片输入</button>
+    <button class="tb-btn add-btn" data-type="gpt_image" title="AI 生图" onclick="addNode('gpt_image')"><span class="icon"><svg><use href="#icon-spark"/></svg></span>AI 生图</button>
+    <button class="tb-btn add-btn" data-type="remove_bg" title="抠图" onclick="addNode('remove_bg')"><span class="icon"><svg><use href="#icon-scissors"/></svg></span>抠图</button>
+    <button class="tb-btn add-btn" data-type="mask_edit" title="遮罩" onclick="addNode('mask_edit')"><span class="icon"><svg><use href="#icon-brush"/></svg></span>遮罩</button>
+    <button class="tb-btn add-btn" data-type="seedance_video" title="视频生成" onclick="addNode('seedance_video')"><span class="icon"><svg><use href="#icon-video"/></svg></span>视频生成</button>
     <div class="tb-divider"></div>
     <button class="tb-btn" onclick="saveCanvas()">保存</button>
     <button class="tb-btn" onclick="loadCanvasList()">加载</button>
     <button class="tb-btn" onclick="saveAsTemplate()" style="color:#A78BFA">存为模板</button>
+    <div class="tb-divider"></div>
+    <button class="tb-btn" onclick="openPromptPanel()" title="浏览内置提示词库并套用到画布">提示词库</button>
+    <button class="tb-btn" onclick="openSettingsModal('prefs')" title="生成偏好 / 存储管理 / MCP 接入">设置</button>
     <div class="spacer"></div>
     <span id="zoom-display">100%</span>
     <button class="tb-btn" onclick="zoomBy(1.2)" title="放大">+</button>
@@ -81,7 +85,9 @@
     </div>
     <div class="pd-actions">
       <button class="tb-btn primary" onclick="newProjectFromDrawer()" style="padding:5px 10px;font-size:11px">+ 新建项目</button>
+      <button class="tb-btn" onclick="document.getElementById('import-canvas-file').click()" style="padding:5px 10px;font-size:11px" title="从 ZIP 导入画布">导入</button>
       <button class="tb-btn" onclick="loadCanvasList()" style="padding:5px 10px;font-size:11px">管理</button>
+      <input type="file" id="import-canvas-file" accept=".zip,application/zip" style="display:none" onchange="importCanvasFile(this)"/>
     </div>
     <div id="project-drawer-body">
       <div style="color:#5a6573;font-size:12px;text-align:center;padding:20px">加载中...</div>
@@ -168,7 +174,10 @@
         <div class="ops-panel" id="candidate-panel" style="display:none">
           <div class="ops-panel-head">
             <span class="title"><span class="step-num" id="step4-num">4</span>候选采用</span>
-            <span style="font-size:11px;color:#8b97a7" id="candidate-status-text"></span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:11px;color:#8b97a7" id="candidate-status-text"></span>
+              <button class="ops-btn small danger" onclick="cancelCurrentBatch()" title="停止当前批次运行中的候选/视频任务">停止批次</button>
+            </div>
           </div>
           <div class="ops-panel-body" id="candidate-grid-container"></div>
         </div>
@@ -220,6 +229,7 @@
       <div class="modal-title" style="display:flex;align-items:center;gap:12px">
         <span>项目列表</span>
         <button class="tb-btn primary" onclick="newProject()" style="padding:5px 10px;font-size:11px">+ 新建项目</button>
+        <button class="tb-btn" onclick="document.getElementById('import-canvas-file').click()" style="padding:5px 10px;font-size:11px">导入 ZIP</button>
       </div>
       <div id="canvas-list-body"></div>
     </div>
@@ -296,6 +306,8 @@
     <div class="sb-item"><span class="sb-dot failed" style="opacity:0.5"></span><span class="sb-key">失败</span><span class="sb-val" id="sb-failed">0</span></div>
     <div style="flex:1"></div>
     <div class="sb-item" style="color:var(--text-4)">右键添加节点 · 拖端口连线 · 滚轮缩放 · 中键/空格平移</div>
+    <div class="sb-divider"></div>
+    <div class="sb-item"><span class="sb-key" id="version-display"></span></div>
   </div>
 
   <div id="side-panel-overlay" onclick="closeSidePanel()"></div>
@@ -335,15 +347,61 @@
       <div class="sp-item" onclick="openMaterialPanel('group')">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="6" r="4"/><path d="M10 10l5 5"/></svg>团播素材<span class="arrow">›</span>
       </div>
+      <div class="sp-item" onclick="closeSidePanel(); openPromptPanel()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3h10v8H7l-3 2v-2H3z"/></svg>提示词库
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 提示词库面板 -->
+  <div id="prompt-panel" class="app-modal" onclick="if(event.target===this)closePromptPanel()">
+    <div class="app-modal-box prompt-box">
+      <div class="app-modal-header">
+        <div class="app-modal-title-wrap">
+          <span class="app-modal-title">提示词库</span>
+          <span class="app-modal-sub" id="prompt-source-meta"></span>
+        </div>
+        <span class="app-modal-close" onclick="closePromptPanel()">✕</span>
+      </div>
+      <div class="prompt-toolbar">
+        <input id="prompt-search-input" type="search" placeholder="搜索标题、正文、标签..." onkeydown="if(event.key==='Enter'){searchPrompts()}"/>
+        <select id="prompt-source-select" onchange="onPromptSourceChange(this)"></select>
+        <button class="ops-btn primary" onclick="searchPrompts()">搜索</button>
+        <button class="ops-btn" onclick="clearPromptFilters()">清空</button>
+        <button class="ops-btn" id="prompt-refresh-btn" onclick="refreshPrompts(false)">刷新来源</button>
+        <span class="prompt-status" id="prompt-status"></span>
+      </div>
+      <div class="prompt-grid" id="prompt-grid"></div>
+    </div>
+  </div>
+
+  <!-- 设置面板：偏好 / 存储 / MCP / 关于 -->
+  <div id="settings-modal" class="app-modal" onclick="if(event.target===this)closeSettingsModal()">
+    <div class="app-modal-box settings-box">
+      <div class="app-modal-header">
+        <span class="app-modal-title">工作台设置</span>
+        <span class="app-modal-close" onclick="closeSettingsModal()">✕</span>
+      </div>
+      <div class="settings-tabs" id="settings-tabs">
+        <button class="settings-tab active" data-tab="prefs" onclick="switchSettingsTab('prefs')">生成偏好</button>
+        <button class="settings-tab" data-tab="storage" onclick="switchSettingsTab('storage')">存储管理</button>
+        <button class="settings-tab" data-tab="mcp" onclick="switchSettingsTab('mcp')">MCP 接入</button>
+        <button class="settings-tab" data-tab="about" onclick="switchSettingsTab('about')">关于</button>
+      </div>
+      <div class="settings-body" id="settings-body"></div>
     </div>
   </div>
 
   <script src="/static/js/state.js"></script>
+  <script src="/static/js/ops_engine.js"></script>
   <script src="/static/js/api.js"></script>
   <script src="/static/js/canvas.js"></script>
   <script src="/static/js/ops.js"></script>
   <script src="/static/js/project.js"></script>
   <script src="/static/js/material.js"></script>
+  <script src="/static/js/prompt.js"></script>
+  <script src="/static/js/workspace.js"></script>
   <script src="/static/js/init.js"></script>
 </body>
 </html>

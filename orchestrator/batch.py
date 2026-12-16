@@ -6,12 +6,13 @@ import uuid
 from pathlib import Path
 
 from storage import storage
+from utils import atomic_write_json, ensure_dir, read_json
 from ._shared import logger
 from .registry import registry
-from .engine import execute_canvas
+from .engine import cancel_canvas, execute_canvas
 
 BATCH_DIR = Path("batches")
-BATCH_DIR.mkdir(exist_ok=True)
+ensure_dir(BATCH_DIR)
 
 # 候选生成节点类型集合（含历史独立 RH/Nano 类型）
 CANDIDATE_IMAGE_NODE_TYPES = {
@@ -165,9 +166,7 @@ async def execute_batch(template: dict, streamers: list, n: int) -> dict:
         "items": items,
         "created_at": time.time(),
     }
-    (BATCH_DIR / f"{batch_id}.json").write_text(
-        json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    atomic_write_json(BATCH_DIR / f"{batch_id}.json", batch)
     return batch
 
 
@@ -220,9 +219,7 @@ def aggregate_batch(batch_id: str) -> dict:
 
 
 def _save_batch(batch: dict) -> None:
-    (BATCH_DIR / f"{batch['id']}.json").write_text(
-        json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    atomic_write_json(BATCH_DIR / f"{batch['id']}.json", batch)
 
 
 def list_batches() -> list[dict]:
@@ -292,7 +289,7 @@ async def retry_candidate(batch_id: str, streamer_id: str, node_id: str) -> dict
     if cand is None:
         raise ValueError(f"候选 {node_id} 不存在")
 
-    if cand["status"] not in ("failed", "interrupted"):
+    if cand["status"] not in ("failed", "interrupted", "cancelled"):
         raise ValueError(f"候选 {node_id} 状态为 {cand['status']}，不允许重试")
 
     # 尝试从原 phase1 canvas 中获取上游产出
@@ -378,3 +375,24 @@ async def start_video(
     item["error"] = None
     _save_batch(batch)
     return item
+
+
+def cancel_batch(batch_id: str, streamer_id: str | None = None) -> dict:
+    """取消批次中运行/排队中的候选与视频任务（本地协程取消）。"""
+    batch = _load_batch(batch_id)
+    items = batch["items"]
+    if streamer_id:
+        items = [it for it in items if it["streamer_id"] == streamer_id]
+        if not items:
+            raise ValueError(f"streamer {streamer_id} not in batch")
+    cancelled = []
+    for item in items:
+        for canvas_key in ("phase1_canvas_id", "phase2_canvas_id"):
+            cid = item.get(canvas_key)
+            if not cid:
+                continue
+            res = cancel_canvas(cid)
+            for nid in res["cancelled"]:
+                cancelled.append({"streamer_id": item["streamer_id"], "canvas_id": cid, "node_id": nid})
+    _save_batch(batch)
+    return {"batch_id": batch_id, "cancelled": len(cancelled), "tasks": cancelled}

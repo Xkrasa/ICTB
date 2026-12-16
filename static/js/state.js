@@ -23,6 +23,10 @@
     let nodeRuntime = {};  // {nodeId: {status, progress, image_url}} 运行态，不持久化
     let clipboardGraph = null;  // {nodes: [...], connections: [...]} 复制粘贴剪贴板
     let approvalMode = localStorage.getItem('approval_mode') === 'true';  // 批准模式全局开关
+    // 模型目录/偏好由后端 /api/models、/api/settings 下发，前端不再硬编码模型配置
+    let AI_IMAGE_MODEL_CFG = {};
+    let VIDEO_CHANNEL_CFG = {};
+    let APP_SETTINGS = {};
 
     let viewX = 100, viewY = 70, viewScale = 1;
     let isPanning = false, panStart = null;
@@ -72,7 +76,7 @@
         outputs: [{ name: 'video', type: 'VIDEO', label: '视频' }]
       }
     };
-    const STATUS_LABELS = { idle:'待机', pending:'排队', running:'运行中', success:'完成', failed:'失败', blocked:'阻断', awaiting_approval:'待批准' };
+    const STATUS_LABELS = { idle:'待机', pending:'排队', running:'运行中', success:'完成', failed:'失败', blocked:'阻断', awaiting_approval:'待批准', cancelled:'已取消', interrupted:'已中断' };
 
 // ═══════════════════════════════════════════════════════════════
 // 节点吸附配置（从 CSS 变量同步，与 #grid-bg background-size 一致）
@@ -85,4 +89,4 @@ let snapEnabled = true;         // 吸附开关（可 Ctrl 拖拽临时禁用）
 // ═══ 命名空间容器：各模块函数挂载点 ═══
 // 各模块文件末尾用 Object.assign 把声明式函数挂到对应命名空间做索引。
 // init.js 加载时再把各命名空间函数平铺到 window（兼容 onclick 的保险层）。
-window.TuanboApp = window.TuanboApp || { api: {}, canvas: {}, ops: {}, project: {} };
+window.TuanboApp = window.TuanboApp || { api: {}, canvas: {}, ops: {}, project: {}, prompts: {}, workspace: {} };

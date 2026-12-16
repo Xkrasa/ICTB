@@ -5,6 +5,25 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+APP_NAME = "AI 团播资产画布"
+APP_VERSION = os.getenv("APP_VERSION", "1.2.0")
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+# 服务监听（Web/桌面共用；桌面端固定 127.0.0.1）
+HOST = os.getenv("HOST", "127.0.0.1")
+PORT = int(os.getenv("PORT", "8001"))
+
+# 提示词库来源请求超时 / 缓存目录
+PROMPT_FETCH_TIMEOUT = float(os.getenv("PROMPT_FETCH_TIMEOUT", "15"))
+PROMPT_CACHE_TTL = float(os.getenv("PROMPT_CACHE_TTL", str(12 * 3600)))
+# 标准 JSON 提示词来源镜像基址（内网可替换为镜像仓库）
+PROMPT_PREFETCH = os.getenv("PROMPT_PREFETCH", "true").lower() in ("true", "1", "yes")
+# 测试/演示模式：跳过真实外部 AI 调用，返回本地占位产物（CI / 端到端测试 / 培训演示用）
+FAKE_GENERATION = os.getenv("FAKE_GENERATION", "false").lower() in ("true", "1", "yes")
+PROMPT_SOURCES_BASE_URL = os.getenv(
+    "PROMPT_SOURCES_BASE_URL",
+    "https://raw.githubusercontent.com/yukkcat/image-prompts/main/dist/sources",
+).rstrip("/")
+
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 # 第三方中转地址（llm-api.net），OpenAI 兼容
 OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://llm-api.net/v1")

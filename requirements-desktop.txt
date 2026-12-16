@@ -1,0 +1,2 @@
+# 桌面端窗口依赖（可选；未安装时 `launcher.py desktop` 自动回退系统浏览器）
+pywebview>=5.0,<6

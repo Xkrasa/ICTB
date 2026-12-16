@@ -91,7 +91,7 @@ function renderMatGrid(materials) {
   grid.innerHTML = materials.map(m => `
     <div class="mat-item" onclick="addMaterialToCanvas('${m.url}')" title="${m.name}">
       <div class="mat-thumb">
-        <img src="${m.url}" loading="lazy"/>
+        <img src="${thumbUrl(m.url, 320)}" loading="lazy"/>
       </div>
       <div class="mat-name">${m.name}</div>
       <button class="mat-del" onclick="event.stopPropagation();deleteMaterial('${m.id}','${m.url}')" title="删除">✕</button>

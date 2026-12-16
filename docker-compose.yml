@@ -1,0 +1,22 @@
+services:
+  ictb:
+    build: .
+    image: ictb-canvas:1.2.0
+    container_name: ictb-canvas
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8001
+    volumes:
+      # 业务数据持久化到宿主机（模型/密钥仍由 .env 注入）
+      - ./data/assets:/app/assets
+      - ./data/canvases:/app/canvases
+      - ./data/templates:/app/templates
+      - ./data/streamers:/app/streamers
+      - ./data/materials:/app/materials
+      - ./data/batches:/app/batches
+      - ./data/runtime:/app/runtime

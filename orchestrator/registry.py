@@ -6,6 +6,8 @@ import threading
 import time
 from pathlib import Path
 
+from utils import ensure_dir
+
 logger = logging.getLogger("orchestrator.registry")
 
 RUNTIME_DIR = Path("runtime")
@@ -41,7 +43,7 @@ class TaskRegistry:
 
     def _init_db(self) -> None:
         """初始化 SQLite 表结构 + WAL 模式。复用持久连接。"""
-        Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
+        ensure_dir(Path(self._db_path).parent)
         self._conn = sqlite3.connect(self._db_path, check_same_thread=False)
         # WAL：读写不互斥，消除 database is locked；NORMAL 同步级别兼顾安全与性能
         self._conn.execute("PRAGMA journal_mode=WAL")

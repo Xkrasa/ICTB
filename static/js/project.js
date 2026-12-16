@@ -12,6 +12,7 @@
             <div class="ci-name">${c.name}</div>
             <div class="ci-meta">${c.node_count} 节点 · ${dt}</div>
             <div class="ci-actions" style="margin-left:auto;display:flex;gap:6px">
+              <button class="ci-action" onclick="event.stopPropagation();exportCanvas('${c.id}','${c.name}')" title="导出 ZIP">导出</button>
               <button class="ci-action" onclick="event.stopPropagation();cloneCanvas('${c.id}')" title="复制项目">复制</button>
               <button class="ci-action danger" onclick="event.stopPropagation();deleteCanvas('${c.id}','${c.name}')" title="删除项目">✕</button>
             </div>
@@ -65,6 +66,7 @@
             <div class="pd-meta">${c.node_count} 节点 · ${dt}</div>
           </div>
           <div class="pd-actions" onclick="event.stopPropagation()">
+            <button title="导出 ZIP" onclick="exportCanvas('${c.id}','${c.name}')">导出</button>
             <button title="复制" onclick="cloneCanvas('${c.id}')">复制</button>
             <button class="danger" title="删除" onclick="deleteCanvas('${c.id}','${c.name}')">✕</button>
           </div>
@@ -85,8 +87,11 @@
       canvasData.nodes.forEach(n => stopPolling(n.id));
       Object.values(nodeElements).forEach(el => el.remove());
       Object.keys(nodeElements).forEach(k => delete nodeElements[k]);
-      // 加载新画布
-      canvasData = { nodes: d.nodes || [], connections: d.connections || [] };
+      // 加载新画布（统一走纯文档规范化，剔除历史悬空连线/重复连线）
+      const normalized = window.CanvasOpsEngine
+        ? CanvasOpsEngine.normalize({ nodes: d.nodes || [], connections: d.connections || [] })
+        : { nodes: d.nodes || [], connections: d.connections || [] };
+      canvasData = { nodes: normalized.nodes, connections: normalized.connections };
       canvasData.nodes.forEach(migrateNodeData);
       canvasData.nodes.forEach(renderNode);
       renderConnections();
@@ -125,6 +130,44 @@
     // 状态栏
     // ═══════════════════════════════════════════════════════════════
 
+    // ───────────────────────── 画布导出 / 导入 ─────────────────────────
+    async function exportCanvas(id, name) {
+      try {
+        const r = await _apiFetch(`/api/canvas/${id}/export`);
+        if (!r.ok) {
+          let detail = 'HTTP ' + r.status;
+          try { const d = await r.json(); detail = d.detail || detail; } catch (_) {}
+          throw new Error(detail);
+        }
+        const blob = await r.blob();
+        downloadBlob(blob, (name || id) + '.zip');
+        showToast('已导出画布 ZIP（含引用素材）', 'success');
+      } catch (e) {
+        showToast('导出失败：' + e.message, 'error');
+      }
+    }
+
+    async function importCanvasFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const r = await _apiFetch('/api/canvas/import', { method: 'POST', body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+        showToast(`已导入画布「${d.name}」（${d.nodes} 节点，${d.assets_imported || 0} 个素材）`, 'success');
+        closeModal();
+        loadCanvas(d.id);
+        refreshProjectDrawer();
+      } catch (e) {
+        showToast('导入失败：' + e.message, 'error');
+      } finally {
+        input.value = '';
+      }
+    }
+    window.importCanvasFile = importCanvasFile;
+
 // ─── 命名空间挂载：把本模块声明式函数挂到 TuanboApp.project 做索引 ───
 Object.assign(TuanboApp.project, {
   loadCanvasList: loadCanvasList,
@@ -137,4 +180,6 @@ Object.assign(TuanboApp.project, {
   loadCanvas: loadCanvas,
   closeModal: closeModal,
   deleteCanvas: deleteCanvas,
+  exportCanvas: exportCanvas,
+  importCanvasFile: importCanvasFile,
 });

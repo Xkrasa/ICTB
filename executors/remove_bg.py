@@ -92,3 +92,22 @@ async def execute(input: RemoveBgInput, on_progress: Callable[[int], None],
     raise RuntimeError(
         f"RH 抠图超时（{config.RH_REMOVE_BG_POLL_TIMEOUT}s），task_id={rh_task_id}"
     )
+
+
+async def resume(external_task_id: str, channel: str,
+                 on_progress: Callable[[int], None]) -> NodeOutput:
+    """进程重启后续跑 RunningHub 抠图任务。"""
+    if not config.RUNNINGHUB_API_KEY:
+        raise ValueError("未配置 RUNNINGHUB_API_KEY，请在 .env 中设置")
+    from clients import rh_image
+
+    on_progress(20)
+    cb = make_rh_progress_cb(on_progress, queued_pct=35)
+    png_bytes = await rh_image._poll_task(
+        external_task_id, cb,
+        config.RH_REMOVE_BG_POLL_TIMEOUT, config.RH_REMOVE_BG_POLL_INTERVAL,
+        rh_image._download_first_image,
+    )
+    url = await storage.save(png_bytes, "png")
+    on_progress(95)
+    return NodeOutput(image_url=url)

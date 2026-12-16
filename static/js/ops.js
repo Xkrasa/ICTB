@@ -83,7 +83,7 @@
       list.innerHTML = opsState.streamers.map(s => `
         <div class="streamer-item" onclick="toggleSelectStreamer('${s.id}')">
           ${s.avatar_url
-            ? `<img class="avatar" src="${s.avatar_url}">`
+            ? `<img class="avatar" src="${thumbUrl(s.avatar_url, 128)}">`
             : `<div class="avatar-placeholder">·</div>`}
           <div class="si-info">
             <div class="si-name">${escapeHtml(s.name)}</div>
@@ -117,7 +117,7 @@
         const s = opsState.streamers.find(x => x.id === sid);
         if (!s) return '';
         return `<span class="selected-chip">
-          ${s.avatar_url ? `<img src="${s.avatar_url}">` : ''}
+          ${s.avatar_url ? `<img src="${thumbUrl(s.avatar_url, 128)}">` : ''}
           ${escapeHtml(s.name)}
           <span class="remove" onclick="event.stopPropagation();toggleSelectStreamer('${s.id}')">×</span>
         </span>`;
@@ -161,7 +161,7 @@
       grid.innerHTML = opsState.templates.map(t => `
         <div class="tpl-card ${t.id === opsState.selectedTemplateId ? 'selected' : ''}"
              onclick="selectTemplate('${t.id}')">
-          ${t.thumbnail_url ? `<img src="${t.thumbnail_url}" style="width:100%;height:60px;object-fit:cover;border-radius:4px 4px 0 0">` : ''}
+          ${t.thumbnail_url ? `<img src="${thumbUrl(t.thumbnail_url, 320)}" style="width:100%;height:60px;object-fit:cover;border-radius:4px 4px 0 0">` : ''}
           <div class="tc-name">${escapeHtml(t.name)}</div>
           <div class="tc-meta">${t.node_count} 节点${t.saved_at ? ' · ' + new Date(t.saved_at*1000).toLocaleDateString('zh-CN') : ''}</div>
           ${t.category ? `<span class="tc-cat">${escapeHtml(t.category)}</span>` : ''}
@@ -233,8 +233,9 @@
       const btn = document.getElementById('start-batch-btn');
       btn.disabled = true; btn.textContent = '启动中...';
       try {
+        const idemKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('batch-' + Date.now());
         const r = await _apiFetch('/api/batch/run', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
           body: JSON.stringify({
             template_id: opsState.selectedTemplateId,
             streamer_ids: opsState.selectedStreamers,
@@ -242,6 +243,7 @@
           })
         });
         const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
         currentBatchId = d.batch_id;
         document.getElementById('candidate-panel').style.display = 'block';
         document.getElementById('step4-num').classList.add('active');
@@ -302,7 +304,7 @@
       const failedCands = [];
       (batch.items || []).forEach(item => {
         (item.candidates || []).forEach(c => {
-          if (c.status === 'failed') failedCands.push({ ...c, streamer_name: item.streamer_name, streamer_avatar: item.streamer_avatar });
+          if (['failed','cancelled'].includes(c.status)) failedCands.push({ ...c, streamer_name: item.streamer_name, streamer_avatar: item.streamer_avatar });
         });
       });
       if (failedCands.length === 0) {
@@ -311,7 +313,7 @@
         errBody.innerHTML = failedCands.map(c => `
           <div class="error-item">
             <div class="ei-head">
-              ${c.streamer_avatar ? `<img src="${c.streamer_avatar}">` : ''}
+              ${c.streamer_avatar ? `<img src="${thumbUrl(c.streamer_avatar, 64)}">` : ''}
               <span class="ei-name">${escapeHtml(c.streamer_name)} · ${c.node_id}</span>
             </div>
             <div class="ei-msg">${escapeHtml(c.error || '未知错误')}</div>
@@ -327,11 +329,11 @@
         : `生成中 ${stats.success + stats.failed}/${stats.total}`;
       container.innerHTML = (batch.items || []).map(item => {
         const cands = (item.candidates || []).map((c, idx) => {
-          const statusLabel = { idle:'等待', pending:'排队', running:'生成中', success:'', failed:'失败', interrupted:'中断' }[c.status] || c.status;
+          const statusLabel = { idle:'等待', pending:'排队', running:'生成中', success:'', failed:'失败', interrupted:'中断', cancelled:'已取消' }[c.status] || c.status;
           let inner;
           if (c.status === 'success' && c.image_url) {
-            inner = `<img src="${c.image_url}"><div class="cand-label">候选 ${idx+1}</div>`;
-          } else if (c.status === 'failed' || c.status === 'interrupted') {
+            inner = `<img src="${thumbUrl(c.image_url, 512)}" loading="lazy"><div class="cand-label">候选 ${idx+1}</div>`;
+          } else if (c.status === 'failed' || c.status === 'interrupted' || c.status === 'cancelled') {
             inner = `<div class="cand-overlay">${statusLabel}<div class="progress-text">${escapeHtml((c.error||'').substring(0,40))}</div><button class="ops-btn small" onclick="event.stopPropagation();retryCandidate('${item.streamer_id}','${c.node_id}')">重试</button></div>`;
           } else {
             inner = `<div class="cand-overlay">${statusLabel}<div class="progress-text">${c.progress||0}%</div><div class="cand-progress-bar" style="width:${c.progress||0}%"></div></div>`;
@@ -343,7 +345,7 @@
         return `
           <div class="cand-group">
             <div class="cand-group-head">
-              ${item.streamer_avatar ? `<img src="${item.streamer_avatar}">` : ''}
+              ${item.streamer_avatar ? `<img src="${thumbUrl(item.streamer_avatar, 64)}">` : ''}
               <span class="cg-name">${escapeHtml(item.streamer_name)}</span>
               <span class="cg-status">${adoptedCount}/${item.candidates.length} 采用</span>
             </div>
@@ -392,7 +394,7 @@
           const statusEl = row.querySelector('.vr-status');
           if (statusEl) {
             const vst = item.video_status;
-            const label = { idle:'待生成', pending:'排队', running:'生成中', success:'完成', failed:'失败' }[vst] || '待生成';
+            const label = { idle:'待生成', pending:'排队', running:'生成中', success:'完成', failed:'失败', cancelled:'已取消' }[vst] || '待生成';
             statusEl.textContent = (vst === 'running' || vst === 'pending') ? `${label} ${item.video_progress||0}%` : label;
           }
         });
@@ -401,7 +403,7 @@
 
       container.innerHTML = adoptedItems.map(item => {
         const vst = item.video_status;
-        const label = { idle:'待生成', pending:'排队', running:'生成中', success:'完成', failed:'失败' }[vst] || '待生成';
+        const label = { idle:'待生成', pending:'排队', running:'生成中', success:'完成', failed:'失败', cancelled:'已取消' }[vst] || '待生成';
         const statusClass = (vst === 'running' || vst === 'pending') ? 'running'
           : (vst === 'success' ? 'success' : (vst === 'failed' ? 'failed' : ''));
         const isRunning = (vst === 'running' || vst === 'pending');
@@ -418,7 +420,7 @@
             <button class="ops-btn small" disabled>生成中</button>
             <div class="vr-status ${statusClass}">${label} ${progress}%</div>
             <div class="vr-bar"><div class="fill" style="width:${progress}%"></div></div>`;
-        } else if (vst === 'failed') {
+        } else if (vst === 'failed' || vst === 'cancelled') {
           actions = `
             <button class="ops-btn small" onclick="startVideo('${item.streamer_id}')">重试</button>
             <div class="vr-status ${statusClass}">${label}</div>`;
@@ -430,7 +432,7 @@
 
         return `
           <div class="video-row" data-sid="${item.streamer_id}">
-            ${item.streamer_avatar ? `<img class="vr-avatar" src="${item.streamer_avatar}">` : '<div class="vr-avatar"></div>'}
+            ${item.streamer_avatar ? `<img class="vr-avatar" src="${thumbUrl(item.streamer_avatar, 96)}">` : '<div class="vr-avatar"></div>'}
             <div class="vr-name" title="${escapeHtml(item.streamer_name)}">${escapeHtml(item.streamer_name)}</div>
             <textarea class="vr-prompt" placeholder="视频 prompt：描述运镜/动作/时长（建议 30-100 字）"
               oninput="videoPrompts['${item.streamer_id}']=this.value"
@@ -459,8 +461,9 @@
       const duration = durSel ? durSel.value : '8';
       const aspect_ratio = arSel ? arSel.value : '9:16';
       try {
+        const idemKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('video-' + Date.now());
         const r = await _apiFetch(`/api/batch/${currentBatchId}/video`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
           body: JSON.stringify({ streamer_id: streamerId, prompt, duration, aspect_ratio })
         });
         if (!r.ok) {
@@ -471,6 +474,22 @@
         if (!batchPollTimer) startBatchPolling(currentBatchId);
       } catch (e) {
         alert('视频生成启动失败：' + e.message);
+      }
+    }
+
+    async function cancelCurrentBatch() {
+      if (!currentBatchId) return;
+      if (!confirm('确认停止当前批次中仍在运行/排队的任务？已完成的候选和视频不受影响。')) return;
+      try {
+        const r = await _apiFetch(`/api/batch/${currentBatchId}/cancel`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+        showToast(d.cancelled ? `已停止 ${d.cancelled} 个任务` : '没有运行中的任务', 'info');
+        if (!batchPollTimer) startBatchPolling(currentBatchId);
+      } catch (e) {
+        showToast('停止失败：' + e.message, 'error');
       }
     }
 
@@ -536,4 +555,5 @@ Object.assign(TuanboApp.ops, {
   startVideo: startVideo,
   retryCandidate: retryCandidate,
   adoptCandidate: adoptCandidate,
+  cancelCurrentBatch: cancelCurrentBatch,
 });

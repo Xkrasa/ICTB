@@ -63,3 +63,37 @@ batch → registry + engine + storage
 - **不提取 CanvasQuery 类**：候选 4 评估后，2 个活跃查询方法各只 1 调用点，提取会创造浅模块。保留在 TaskRegistry + 注释分界。若未来存储换 NAS/TOS 或查询增至 5+ 个，再提取。
 - **不重写前端为 ES module**：80+ onclick 函数需全局可见，ES module 需手动 window 导出易漏。用全局命名空间 + Object.assign 挂载 + 自动平铺。
 - **不引入 WebSocket**：800ms 轮询聚合后单机撑得住，WebSocket 断线重连复杂度不值。
+
+## 2026-12 成熟化扩展（Web + 桌面端）
+
+### 新增后端模块
+
+| 模块 | 文件 | 职责 |
+|---|---|---|
+| **models_catalog** | models_catalog.py | 图片模型/视频渠道/默认偏好单一来源，`/api/models` 下发；`resume_channel` 统一续跑渠道判定 |
+| **canvas_ops** | canvas_ops.py | 画布文档纯操作与校验（与服务端 ops 接口、MCP 共用） |
+| **archive_service** | archive_service.py | 画布 ZIP 导出导入、孤儿素材清理、存储统计 |
+| **prompt_service** | prompt_service.py | 7 个内置提示词来源 + 自定义来源缓存/搜索/刷新 |
+| **settings_service** | settings_service.py | 生成偏好持久化与校验（runtime/settings.json） |
+| **thumbnail** | thumbnail.py | 本地素材缩略图生成与 WebP 磁盘缓存 |
+| **idempotency** | idempotency.py | Idempotency-Key → 响应持久化（24h），防重复提交 |
+| **utils** | utils.py | 目录/原子写/JSON 读取/日志脱敏过滤器 |
+| **mcp_server** | mcp_server.py | stdio JSON-RPC MCP 服务（11 个画布/生成/提示词/素材工具） |
+| **launcher** | launcher.py | Web 端 / 桌面端（pywebview，可回退浏览器）统一启动器 |
+
+### 新增前端模块
+
+| 模块 | 文件 | 职责 |
+|---|---|---|
+| **ops_engine** | static/js/ops_engine.js | 与后端同语义的画布纯文档操作（可 Node 单测） |
+| **prompt** | static/js/prompt.js | 提示词库弹窗：来源筛选/搜索/刷新/复制/套用到画布 |
+| **workspace** | static/js/workspace.js | 设置弹窗：生成偏好/存储统计与清理/MCP 配置/关于 |
+
+### 关键设计决策
+
+1. **模型目录单源**：删除前端 `AI_IMAGE_MODEL_CFG` 硬编码，启动时从 `/api/models` 加载；`executors/gpt_image.py` 改为 adapter 注册表。
+2. **任务治理**：`Idempotency-Key` 幂等、节点/批次取消、gpt_image/remove_bg/seedance 全部支持进程重启续跑，无法续跑的统一标记 `interrupted`；`run_token` 防止旧任务写回覆盖新结果。
+3. **存储契约**：所有 JSON 原子写；画布 JSON 带 `schemaVersion=2/created_at/updated_at`；素材文件按引用扫描清理（默认演练 1 小时保护期）。
+4. **双端架构**：Web 与桌面共用 FastAPI + 静态前端；桌面端用 pywebview 打开同源页面，未安装依赖时回退系统浏览器；Web 部署提供 Dockerfile / docker-compose。
+5. **离线测试模式**：`FAKE_GENERATION=true` 跳过真实外部 AI 调用，用于 CI/端到端测试/培训演示，生产默认关闭。
+6. **未采用**：P2 的组节点（会改动 DAG/交互模型，待单独评估后实施）；参考项目的插件市场/多端同步等暂不引入。
